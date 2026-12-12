@@ -1,0 +1,44 @@
+{
+  "name": "epub-pdf-to-audiobook",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turn an EPUB or a text PDF into an audiobook in your own browser.",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run",
+    "test:pages": "playwright test --project=pages",
+    "test:convert": "playwright test --project=convert"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
+    "@astrojs/svelte": "9.1.7",
+    "@huggingface/transformers": "3.8.1",
+    "@mediabunny/aac-encoder": "1.66.7",
+    "@mediabunny/mp3-encoder": "1.66.7",
+    "astro": "7.5.1",
+    "fflate": "0.8.4",
+    "htmlparser2": "12.0.0",
+    "kokoro-js": "1.2.1",
+    "mediabunny": "1.66.7",
+    "pdfjs-dist": "6.5.438",
+    "phonemizer": "1.2.1",
+    "svelte": "5.60.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "pdf-lib": "1.17.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "wasm-media-encoders": "0.7.0"
+  }
+}

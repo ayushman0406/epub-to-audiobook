@@ -3,3 +3,10 @@ dist/
 .superpowers/
 .worktrees/
 .DS_Store
+.astro
+.cache
+test-results
+playwright-report
+e2e/.fixtures
+public/ort
+public/kokoro
