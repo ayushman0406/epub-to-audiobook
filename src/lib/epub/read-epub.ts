@@ -1,20 +1,14 @@
+import { hasText, openingPages } from '../book/blocks';
 import { isMatter } from '../book/matter';
 import type { Block, Book, Chapter } from '../book/types';
+import { yieldToEventLoop } from '../yield';
 import { readContentDocument, type ContentDocument } from './content';
 import { assertNoDrm } from './drm';
 import { readPackage } from './package';
 import { parseNav, parseNcx, type TocEntry } from './toc';
 import { openZip } from './zip';
 
-const OPENING_PAGES = 'Opening pages';
-const OPENING_PAGES_MIN_WORDS = 150;
-
 interface Boundary { doc: number; block: number; title: string }
-
-const yieldToEventLoop = () => new Promise<void>((resolve) => setTimeout(resolve));
-const hasText = (blocks: Block[]) => blocks.some((block) => block.kind !== 'sceneBreak');
-const wordCount = (blocks: Block[]) =>
-  blocks.reduce((n, block) => n + (block.kind === 'sceneBreak' ? 0 : block.text.split(/\s+/).filter(Boolean).length), 0);
 
 /** Reads an EPUB 2 or 3 into a Book. Throws BookError for DRM and unreadable files. */
 export async function readEpub(bytes: Uint8Array): Promise<Book> {
@@ -83,11 +77,7 @@ function chaptersFromToc(entries: TocEntry[], position: Map<string, number>, doc
     return blocks;
   };
 
-  const chapters: Chapter[] = [];
-  const opening = blocksBetween({ doc: 0, block: 0 }, boundaries[0]);
-  if (hasText(opening)) {
-    chapters.push({ title: OPENING_PAGES, matter: wordCount(opening) < OPENING_PAGES_MIN_WORDS, blocks: opening });
-  }
+  const chapters = openingPages(blocksBetween({ doc: 0, block: 0 }, boundaries[0]));
   const end = { doc: docs.length, block: 0 };
   boundaries.forEach((boundary, i) => {
     const blocks = blocksBetween(boundary, boundaries[i + 1] ?? end);

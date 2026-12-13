@@ -38,15 +38,15 @@ describe('buildLines', () => {
     expect(line).toMatchObject({ x: 50, y: 500, width: 53, size: 10, page: 7, column: 0, markers: [] });
   });
 
-  it('counts the runs and measures the widest gap between them', () => {
-    const [line] = buildLines([run('A', 50), run('B', 85), run('C', 140)], 1);
-    expect(line).toMatchObject({ text: 'A B C', runCount: 3, maxGap: 50 });
+  it('counts the pieces that wide gaps part, and measures the widest', () => {
+    const [line] = buildLines([run('A', 50), run('B', 85), run('C', 140), run('D', 150)], 1);
+    expect(line).toMatchObject({ text: 'A B C D', cells: 3, maxGap: 50 });
   });
 
   it('reads blank runs as spaces, not as ink', () => {
     // pdf.js fills every wide gap with a blank run.
     const [line] = buildLines([run('A', 50), run(' ', 55, { width: 80 }), run('B', 135), run(' ', 140, { width: 40 })], 1);
-    expect(line).toMatchObject({ text: 'A B', runCount: 2, maxGap: 80, width: 90 });
+    expect(line).toMatchObject({ text: 'A B', cells: 2, maxGap: 80, width: 90 });
     expect(texts([run('tight', 50), run(' ', 75, { width: 1 }), run('words', 76)])).toEqual(['tight words']);
     expect(buildLines([run(' ', 50)], 1)).toEqual([]);
   });
@@ -80,7 +80,7 @@ describe('note markers', () => {
 
   it('closes the gap the marker leaves', () => {
     const [line] = buildLines([run('word', 50), run('3', 70, { size: 7, y: 503 }), run(', then more', 73.5)], 1);
-    expect(line).toMatchObject({ text: 'word, then more', markers: ['3'], runCount: 2 });
+    expect(line).toMatchObject({ text: 'word, then more', markers: ['3'], cells: 1 });
   });
 
   it('knows the signs notes use', () => {

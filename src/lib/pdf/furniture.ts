@@ -1,13 +1,11 @@
 import type { DropReason } from '../book/types';
-import type { DocStats } from './stats';
+import { isLarge, isWideGap, type DocStats } from './stats';
 import type { Line } from './types';
 
 /** The margins where headers, footers and page numbers stand, as shares of the page height. */
 const MARGIN = 0.15;
 const OUTER_MARGIN = 0.1;
 
-/** A line this many times the body size is a heading, wherever it stands. */
-const LARGE = 1.25;
 /** A footnote is at most this many times the body size. */
 const SMALL = 0.85;
 
@@ -24,12 +22,14 @@ interface MarginLine { line: Line; page: number; zone: 'header' | 'footer'; key:
 function marginLines({ lines, height }: { lines: Line[]; height: number }, page: number, stats: DocStats): MarginLine[] {
   return lines.flatMap((line) => {
     const zone = line.y >= (1 - MARGIN) * height ? 'header' : line.y <= MARGIN * height ? 'footer' : undefined;
-    if (!zone || line.size >= LARGE * stats.bodySize) return [];
+    if (!zone || isLarge(line, stats)) return [];
 
     // Near the body text, a number only counts as a page number if it stands clear of it.
-    const toBody = (other: Line) => (zone === 'header' ? line.y - other.y : other.y - line.y);
-    const outermost = Math.min(line.y, height - line.y) <= OUTER_MARGIN * height;
-    const standsClear = outermost || !lines.some((other) => toBody(other) > 0 && toBody(other) <= 1.4 * stats.lineGap);
+    const touches = (other: Line) => {
+      const [above, below] = zone === 'header' ? [line, other] : [other, line];
+      return above.y > below.y && !isWideGap(above, below, stats);
+    };
+    const standsClear = Math.min(line.y, height - line.y) <= OUTER_MARGIN * height || !lines.some(touches);
 
     return [{
       line,

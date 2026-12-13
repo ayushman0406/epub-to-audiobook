@@ -185,6 +185,13 @@ describe('openPdf on a page', () => {
     expect(pages.map((p) => p.getOperatorList.mock.calls.length)).toEqual([1, 1, 0, 1, 0]);
   });
 
+  it('builds no operator list for a page without text, which would decode its pictures', async () => {
+    const blank = fakePage([item(' ', 'f1')], { f1: { name: 'ABCDEF+Garamond' } });
+    const source = await openPdf(bytes, fakePdfjs({ getPage: async () => blank.page }).lib);
+    await source.page(1);
+    expect(blank.getOperatorList).not.toHaveBeenCalled();
+  });
+
   it('knows bold fonts by their names, TeX’s among them', async () => {
     const names = {
       'ABCDEF+Garamond-Bold': true, 'Futura-Heavy': true, 'AvantGarde-Demi': true, 'Lato-Black': true,
@@ -228,5 +235,61 @@ describe('openPdf on a page', () => {
     const { page } = fakePage([tilted], { f1: { name: 'Garamond' } });
     const source = await openPdf(bytes, fakePdfjs({ getPage: async () => page }).lib);
     expect((await source.page(1)).runs.map((r) => r.text)).toEqual(['Hello']);
+  });
+});
+
+describe('a page that cannot be read', () => {
+  it('makes the file unreadable', async () => {
+    const getPage = async () => { throw new Error('bad XRef entry'); };
+    const source = await openPdf(bytes, fakePdfjs({ getPage }).lib);
+    await expect(source.page(1)).rejects.toMatchObject({ name: 'BookError', code: 'unreadable', cause: { message: 'bad XRef entry' } });
+  });
+});
+
+describe('the cover', () => {
+  /** A browser's canvas, as far as drawing a page on it goes. */
+  const fakeCanvas = (picture: Blob | null) => ({
+    width: 0, height: 0, toBlob: vi.fn((done: (blob: Blob | null) => void) => done(picture)),
+  });
+  const fakePage = (width: number, height: number, rendering: () => Promise<void> = async () => {}) => {
+    const render = vi.fn((_: { canvas: unknown; viewport: unknown }) => ({ promise: rendering() }));
+    const getViewport = ({ scale }: { scale: number }) => ({ width: width * scale, height: height * scale });
+    return { page: { getViewport, render, cleanup: () => {} }, render };
+  };
+  const coverOf = async (page: unknown, canvas: unknown) => {
+    vi.stubGlobal('document', { createElement: () => canvas });
+    try {
+      const source = await openPdf(bytes, fakePdfjs({ getPage: async () => page }).lib, { renderCover: true });
+      return await source.renderCover!();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
+  const jpeg = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' });
+
+  it('is the first page as a JPEG, 600 pixels wide', async () => {
+    const canvas = fakeCanvas(jpeg);
+    const { page, render } = fakePage(400, 600);
+    expect(await coverOf(page, canvas)).toEqual({ bytes: new Uint8Array([0xff, 0xd8, 0xff]), mimeType: 'image/jpeg' });
+    expect(canvas).toMatchObject({ width: 600, height: 900 });
+    expect(canvas.toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.85);
+    expect(render.mock.calls[0]![0]).toEqual({ canvas, viewport: { width: 600, height: 900 } });
+  });
+
+  it('is never more than 1,200 pixels high', async () => {
+    const canvas = fakeCanvas(jpeg);
+    await coverOf(fakePage(300, 3000).page, canvas);
+    expect(canvas).toMatchObject({ width: 120, height: 1200 });
+  });
+
+  it('is left out when the page cannot be drawn', async () => {
+    expect(await coverOf(fakePage(400, 600, () => Promise.reject(new Error('no memory'))).page, fakeCanvas(jpeg))).toBeUndefined();
+    expect(await coverOf(fakePage(400, 600).page, fakeCanvas(null))).toBeUndefined();
+    const source = await openPdf(bytes, fakePdfjs({ getPage: async () => fakePage(400, 600).page }).lib, { renderCover: true });
+    expect(await source.renderCover!()).toBeUndefined(); // No document at all, as here in Node.
+  });
+
+  it('is only offered when asked for', async () => {
+    expect(await openPdf(bytes, fakePdfjs({}).lib)).not.toHaveProperty('renderCover');
   });
 });

@@ -1,5 +1,6 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import { BookError } from '../book/errors';
+import type { Cover } from '../book/types';
 import { beforeSoftHyphens, restoreHyphens } from './soft-hyphens';
 import type { OutlineEntry, PageText, PdfjsLib, PdfSource, TextRun } from './types';
 
@@ -18,6 +19,10 @@ const FONT_WAIT_MS = 3000;
 
 /** A book that splits words at all will have done so within this many lines, even after a few pages of contents. */
 const LINES_TO_CHECK = 400;
+
+/** The most a cover measures, in pixels. Only a very tall page reaches the height. */
+const COVER_WIDTH = 600;
+const COVER_HEIGHT = 1200;
 
 /** What the pages read so far have told us about the document. */
 interface Learned {
@@ -67,10 +72,10 @@ async function readPage(doc: PDFDocumentProxy, pdfjs: PdfjsLib, pageNumber: numb
   const items = (await page.getTextContent()).items.flatMap((item) => ('str' in item ? [item] : []));
   let texts = items.map((item) => item.str);
 
-  // The operator list is slow to build, so it is fetched only to learn something.
-  const newFonts = [...new Set(items.filter((item) => isPrinted(item.str)).map((item) => item.fontName))]
-    .filter((name) => !learned.bold.has(name));
-  if (newFonts.length > 0 || learned.softHyphens || learned.linesChecked < LINES_TO_CHECK) {
+  // The operator list is slow to build, above all for a scanned page, so it is fetched only to learn something.
+  const fonts = [...new Set(items.filter((item) => isPrinted(item.str)).map((item) => item.fontName))];
+  const newFonts = fonts.filter((name) => !learned.bold.has(name));
+  if (newFonts.length > 0 || (fonts.length > 0 && (learned.softHyphens || learned.linesChecked < LINES_TO_CHECK))) {
     const ops = await page.getOperatorList().catch(() => undefined);
     await Promise.all(newFonts.map(async (name) => learned.bold.set(name, ops !== undefined && await isBold(page, name))));
     const hyphens = ops ? beforeSoftHyphens(ops, pdfjs.OPS.showText) : [];
@@ -89,6 +94,24 @@ async function readPage(doc: PDFDocumentProxy, pdfjs: PdfjsLib, pageNumber: numb
   });
   page.cleanup();
   return { pageNumber, width, height, runs };
+}
+
+/** Draws page 1 as a JPEG. A book can do without its cover, so nothing that goes wrong here stops the reading. */
+async function drawCover(doc: PDFDocumentProxy): Promise<Cover | undefined> {
+  try {
+    const page = await doc.getPage(1);
+    const { width, height } = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: Math.min(COVER_WIDTH / width, COVER_HEIGHT / height) });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(viewport.width);
+    canvas.height = Math.round(viewport.height);
+    await page.render({ canvas, viewport }).promise;
+    page.cleanup();
+    const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    return jpeg ? { bytes: new Uint8Array(await jpeg.arrayBuffer()), mimeType: 'image/jpeg' } : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 async function pageOf(doc: PDFDocumentProxy, dest: string | unknown[] | null): Promise<number | undefined> {
@@ -128,8 +151,8 @@ function refusal(error: unknown): BookError {
   return new BookError('unreadable', { cause: error });
 }
 
-/** Opens a PDF with pdf.js. Throws BookError for a file we can't or won't read. */
-export async function openPdf(bytes: Uint8Array, pdfjs: PdfjsLib): Promise<PdfSource> {
+/** Opens a PDF with pdf.js. Throws BookError for a file we can't or won't read. Only a browser can render the cover. */
+export async function openPdf(bytes: Uint8Array, pdfjs: PdfjsLib, { renderCover = false } = {}): Promise<PdfSource> {
   // pdf.js hands the bytes to its worker, which would leave the caller's copy empty.
   const task = pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0, fontExtraProperties: true });
   try {
@@ -145,7 +168,8 @@ export async function openPdf(bytes: Uint8Array, pdfjs: PdfjsLib): Promise<PdfSo
       author: tidy(info.Author),
       language: tidy(info.Language),
       outline: await readOutline(doc),
-      page: (n) => readPage(doc, pdfjs, n, learned),
+      page: (n) => readPage(doc, pdfjs, n, learned).catch((error: unknown) => { throw refusal(error); }),
+      ...(renderCover && { renderCover: () => drawCover(doc) }),
       close: () => task.destroy(),
     };
   } catch (error) {

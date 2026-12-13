@@ -1,9 +1,13 @@
-const MATTER_TITLE =
-  /^(cover|title page|half title|copyright( page)?|contents|table of contents|dedication|acknowledge?ments|index|notes|endnotes|footnotes|about the authors?|(also|other books|books) by .+)$/;
+const MATTER_TITLE = new RegExp(`^(${[
+  '((front|back) )?cover', 'title page', 'half title', 'copyright( page)?', 'colophon', '(also|other books|books) by .+', 'dedication',
+  'contents', 'table of contents', 'list of (figures|tables|illustrations|plates|maps)',
+  'acknowledge?ments', 'notes', 'endnotes', 'footnotes', 'references', 'bibliography', 'works cited',
+  '((general|subject|author|name) )?index', 'index of .+', 'about the authors?',
+].join('|')})$`);
 
 const MATTER_TYPES = new Set([
-  'cover', 'titlepage', 'halftitlepage', 'copyright-page', 'toc', 'dedication', 'acknowledgments', 'index',
-  'endnotes', 'footnotes', 'rearnotes',
+  'cover', 'titlepage', 'halftitlepage', 'copyright-page', 'colophon', 'dedication', 'toc', 'loi', 'lot', 'acknowledgments',
+  'endnotes', 'footnotes', 'rearnotes', 'bibliography', 'index',
 ]);
 
 /** Front or back matter, unticked by default: copyright, contents, "Also by", and so on. */
@@ -13,6 +17,7 @@ export function isMatter(title: string, epubTypes: string[] = []): boolean {
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, '')
+    .replace(/^\d{1,2}\.? /, '')
     .replace(/^the /, '');
   return MATTER_TITLE.test(plain);
 }

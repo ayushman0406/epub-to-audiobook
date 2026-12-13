@@ -6,7 +6,7 @@ import type { Line, TextRun } from '../../src/lib/pdf/types';
 const PAGE = 400;
 
 const line = (text: string, x: number, y: number, width: number): Line => ({
-  text, x, y, width, size: 10, bold: false, page: 1, column: 0, runCount: 1, maxGap: 0, markers: [],
+  text, x, y, width, size: 10, bold: false, page: 1, column: 0, cells: 1, maxGap: 0, markers: [],
 });
 const run = (text: string, x: number, y: number, width: number, size = 10): TextRun =>
   ({ text, x, y, width, size, bold: false });
@@ -47,7 +47,7 @@ describe('orderColumns', () => {
     const ordered = orderColumns(built, PAGE);
     expect(read(ordered)).toEqual(['Title', ...names('L', 6), ...names('R', 6)]);
     expect(columnsOf(ordered)).toEqual([-1, ...Array(6).fill(0), ...Array(6).fill(1)]);
-    expect(ordered[1]).toMatchObject({ x: 40, width: 150, page: 3, runCount: 1, maxGap: 0 });
+    expect(ordered[1]).toMatchObject({ x: 40, width: 150, page: 3, cells: 1, maxGap: 0 });
     expect(ordered[7]).toMatchObject({ x: 210, width: 150, page: 3 });
   });
 
@@ -101,7 +101,7 @@ describe('orderColumns', () => {
     expect(read(amongText)).toEqual([...names('L', 5), 'a0 b0 c0', 'a1 b1 c1', 'a2 b2 c2']);
     const alone = orderColumns(buildLines(grid(500), 1), PAGE);
     expect(read(alone)).toEqual(['a0 b0 c0', 'a1 b1 c1', 'a2 b2 c2']);
-    expect(alone[0]).toMatchObject({ column: 0, runCount: 3, maxGap: 130 });
+    expect(alone[0]).toMatchObject({ column: 0, cells: 3, maxGap: 130 });
   });
 
   it("keeps a speaker's name with the speech beside it", () => {

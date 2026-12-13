@@ -46,6 +46,7 @@ export function lineFrom(runs: TextRun[], page: number): Line | undefined {
   const markers: string[] = [];
   const printed: TextRun[] = [];
   let text = '';
+  let cells = 1;
   let maxGap = 0;
   let afterBlank = false;
   let last: TextRun | undefined;
@@ -56,6 +57,7 @@ export function lineFrom(runs: TextRun[], page: number): Line | undefined {
     }
     const gap = last ? run.x - endOf(last) : 0;
     const wide = last !== undefined && gap > SPACE * Math.min(last.size, run.size);
+    if (gap > size) cells += 1;
     maxGap = Math.max(maxGap, gap);
     last = run;
     if (isMarker(run)) {
@@ -79,7 +81,7 @@ export function lineFrom(runs: TextRun[], page: number): Line | undefined {
     bold: printed.every((run) => run.bold),
     page,
     column: 0,
-    runCount: printed.length,
+    cells,
     maxGap,
     markers,
     runs: sorted,

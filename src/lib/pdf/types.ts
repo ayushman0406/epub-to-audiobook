@@ -33,7 +33,8 @@ export interface Line {
   page: number;
   /** 0 for the leftmost column, -1 for a line that crosses a gutter. */
   column: number;
-  runCount: number;
+  /** How many pieces the line falls into at gaps wider than its type size. */
+  cells: number;
   /** The widest gap between the line's runs. */
   maxGap: number;
   /** Superscript note markers taken out of `text`. */
