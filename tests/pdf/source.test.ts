@@ -78,6 +78,18 @@ describe('openPdf on real files', () => {
     expect(await turned(270, { x: 100, y: 350, rotate: 270 })).toEqual({ width: 400, height: 600, runs: [['Hello', 50, 100]] });
   });
 
+  it('puts back the soft hyphens that pdf.js leaves out', async () => {
+    // Some publishers' fonts call every hyphen a soft one, and pdf.js drops those from its text.
+    const lines = [
+      'It was only a won-', 'derful day, and a well-known, far-off', 'place, and there the sea was as still as a pic-', 'ture of the sea,',
+      'and there the sea was as still as a pic-', 'ture.',
+    ];
+    const source = await openPdf(await makePdf({
+      softHyphens: true, pages: [{ texts: lines.map((text, i) => ({ text, x: 50, y: 500 - i * 14 })) }],
+    }), pdfjs);
+    expect((await source.page(1)).runs.map((r) => r.text)).toEqual(lines);
+  });
+
   it('refuses bytes that are not a PDF', async () => {
     expect(await codeOf(openPdf(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]), pdfjs))).toBe('unreadable');
   });
@@ -101,7 +113,7 @@ function fakePdfjs(doc: Record<string, unknown> | Promise<never>) {
   const whole = doc instanceof Promise ? doc : Promise.resolve({
     numPages: 1, getPermissions: async () => null, getMetadata: async () => ({ info: {} }), getOutline: async () => null, ...doc,
   });
-  return { lib: { getDocument: () => ({ promise: whole, destroy }) } as unknown as PdfjsLib, destroy };
+  return { lib: { OPS: { showText: 44 }, getDocument: () => ({ promise: whole, destroy }) } as unknown as PdfjsLib, destroy };
 }
 const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]);
 
@@ -150,10 +162,10 @@ describe('openPdf refusals', () => {
 
 describe('openPdf on a page', () => {
   const item = (str: string, fontName: string, x = 150, y = 200) =>
-    ({ str, width: 20, height: 10, transform: [10, 0, 0, 10, x, y], fontName, hasEOL: false });
+    ({ str, width: 20, height: 10, transform: [10, 0, 0, 10, x, y], fontName, hasEOL: true });
 
   function fakePage(items: unknown[], fonts: Record<string, unknown> = {}, view = [0, 0, 400, 600]) {
-    const getOperatorList = vi.fn(async () => ({}));
+    const getOperatorList = vi.fn(async () => ({ fnArray: [], argsArray: [] }));
     const page = {
       view, rotate: 0, getTextContent: async () => ({ items }), getOperatorList, cleanup: () => true,
       // pdf.js calls back once the font has loaded, which can be after the operator list is in.
@@ -162,14 +174,27 @@ describe('openPdf on a page', () => {
     return { page, getOperatorList };
   }
 
-  it('loads fonts only for pages that bring a new one', async () => {
+  it('builds the slow operator list only for new fonts, once it has seen enough lines without a soft hyphen', async () => {
     const fonts = { f1: { name: 'ABCDEF+Garamond' }, f2: { name: 'ABCDEF+Garamond-SemiBold' } };
-    const pages = [fakePage([item('one', 'f1')], fonts), fakePage([item('two', 'f1')], fonts), fakePage([item('three', 'f2')], fonts)];
-    const source = await openPdf(bytes, fakePdfjs({ numPages: 3, getPage: async (n: number) => pages[n - 1]!.page }).lib);
+    const lines = (font: string) => Array.from({ length: 200 }, (_, i) => item(`line ${i}`, font));
+    const pages = ['f1', 'f1', 'f1', 'f2', 'f1'].map((font) => fakePage(lines(font), fonts));
+    const source = await openPdf(bytes, fakePdfjs({ numPages: 5, getPage: async (n: number) => pages[n - 1]!.page }).lib);
     const bold = [];
-    for (const n of [1, 2, 3]) bold.push((await source.page(n)).runs[0]!.bold);
-    expect(bold).toEqual([false, false, true]);
-    expect(pages.map((p) => p.getOperatorList.mock.calls.length)).toEqual([1, 0, 1]);
+    for (const n of [1, 2, 3, 4, 5]) bold.push((await source.page(n)).runs[0]!.bold);
+    expect(bold).toEqual([false, false, false, true, false]);
+    expect(pages.map((p) => p.getOperatorList.mock.calls.length)).toEqual([1, 1, 0, 1, 0]);
+  });
+
+  it('knows bold fonts by their names, TeX’s among them', async () => {
+    const names = {
+      'ABCDEF+Garamond-Bold': true, 'Futura-Heavy': true, 'AvantGarde-Demi': true, 'Lato-Black': true,
+      'ABCDEF+CMBX12': true, 'CMSSBX10': true, 'SFBX1000': true, 'NimbusRomNo9L-Medi': true, 'NimbusRomNo9L-MediItal': true,
+      'ABCDEF+CMR10': false, 'CMTI10': false, 'NimbusRomNo9L-Regu': false, 'Avenir-Medium': false, 'Garamond': false,
+    };
+    const fonts = Object.fromEntries(Object.keys(names).map((name) => [name, { name }]));
+    const { page } = fakePage(Object.keys(names).map((name) => item(name, name)), fonts);
+    const source = await openPdf(bytes, fakePdfjs({ getPage: async () => page }).lib);
+    expect(Object.fromEntries((await source.page(1)).runs.map((r) => [r.text, r.bold]))).toEqual(names);
   });
 
   it('measures from the corner of the page box', async () => {

@@ -53,7 +53,7 @@ describe('readContentDocument blocks', () => {
   });
 
   test('removes soft hyphens and zero-width characters', () => {
-    expect(readContentDocument(doc('<p>hy­phen​ ok﻿</p>')).blocks).toEqual([p('hyphen ok')]);
+    expect(readContentDocument(doc('<p>hy\u00adphen\u200b ok\ufeff</p>')).blocks).toEqual([p('hyphen ok')]);
   });
 
   test('skips empty paragraphs', () => {

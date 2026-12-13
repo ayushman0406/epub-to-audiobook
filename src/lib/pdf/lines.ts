@@ -1,3 +1,4 @@
+import { CHAPTER_NUMBER } from '../book/chapter-label';
 import type { Line, TextRun } from './types';
 
 /** Runs that share a baseline. `size` is the largest of them. */
@@ -12,8 +13,8 @@ const DROP_CAP = /^["'“‘]?\p{Lu}$/u;
 // pdf.js puts a space after every letter of text set with wide tracking, as chapter headings often are.
 const LETTER_SPACED = /^\p{L}(?: \p{L}){3,}(?: \S)*$/u;
 const SINGLE_CHARACTERS = /^\S(?: \S)*$/u;
-const CHAPTER_WORD = /^(chapter|part|book)(?=\d|[ivxlc]+$|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twel|thir|for|fif|twen)/i;
-const closeUp = (text: string) => text.replace(/ /g, '').replace(CHAPTER_WORD, '$1 ');
+const CHAPTER_RUN_ON = new RegExp(`^(chapter|part|book)(${CHAPTER_NUMBER})$`, 'i');
+const closeUp = (text: string) => text.replace(/ /g, '').replace(CHAPTER_RUN_ON, '$1 $2');
 
 const isBlank = (run: TextRun) => run.text.trim() === '';
 const endOf = (run: TextRun) => run.x + run.width;

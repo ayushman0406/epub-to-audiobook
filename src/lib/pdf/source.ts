@@ -1,18 +1,31 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import { BookError } from '../book/errors';
+import { beforeSoftHyphens, restoreHyphens } from './soft-hyphens';
 import type { OutlineEntry, PageText, PdfjsLib, PdfSource, TextRun } from './types';
 
 // Permission flags from the PDF specification, as pdf.js lists them.
 const COPY = 16;
 const COPY_FOR_ACCESSIBILITY = 512;
 
-const BOLD = /bold|black|heavy|demi/i;
+/** The last two are TeX's: Computer Modern's bold faces end in "BX", and those of its Times and Palatino in "Medi". */
+const BOLD = /bold|black|heavy|demi|(?:cm|sf|ec)(?:ss)?bx|-medi(?:ital)?$/i;
 
 /** Text tilted by more than about six degrees counts as rotated. Crooked scans tilt less. */
 const MAX_TILT = 0.1;
 
 /** How long to wait for a font's details. They only tell us whether it is bold. */
 const FONT_WAIT_MS = 3000;
+
+/** A book that splits words at all will have done so within this many lines, even after a few pages of contents. */
+const LINES_TO_CHECK = 400;
+
+/** What the pages read so far have told us about the document. */
+interface Learned {
+  /** Whether each font seen is bold. */
+  bold: Map<string, boolean>;
+  linesChecked: number;
+  softHyphens: boolean;
+}
 
 /** How the page is shown: /Rotate applied, measured from the bottom left corner of the page box. */
 function pageGeometry(view: number[], rotate: number) {
@@ -43,31 +56,37 @@ function loadedFont(page: PDFPageProxy, name: string): Promise<{ name?: string; 
   });
 }
 
-/** Adds the page's fonts to `bold`. Building the operator list is slow, so it happens only when a font is new. */
-async function learnFonts(page: PDFPageProxy, names: Set<string>, bold: Map<string, boolean>): Promise<void> {
-  const unseen = [...names].filter((name) => !bold.has(name));
-  if (unseen.length === 0) return;
-  const loaded = await page.getOperatorList().then(() => true, () => false);
-  await Promise.all(unseen.map(async (name) => {
-    const font = loaded ? await loadedFont(page, name) : undefined;
-    bold.set(name, font !== undefined && (BOLD.test(font.name ?? '') || font.bold === true || font.black === true));
-  }));
+async function isBold(page: PDFPageProxy, fontName: string): Promise<boolean> {
+  const font = await loadedFont(page, fontName);
+  return font !== undefined && (BOLD.test(font.name ?? '') || font.bold === true || font.black === true);
 }
 
-async function readPage(doc: PDFDocumentProxy, pageNumber: number, bold: Map<string, boolean>): Promise<PageText> {
+async function readPage(doc: PDFDocumentProxy, pdfjs: PdfjsLib, pageNumber: number, learned: Learned): Promise<PageText> {
   const page = await doc.getPage(pageNumber);
   const { width, height, point, direction } = pageGeometry(page.view, page.rotate);
-  const items = (await page.getTextContent()).items.flatMap((item) => ('str' in item && item.str !== '' ? [item] : []));
-  await learnFonts(page, new Set(items.filter((item) => isPrinted(item.str)).map((item) => item.fontName)), bold);
+  const items = (await page.getTextContent()).items.flatMap((item) => ('str' in item ? [item] : []));
+  let texts = items.map((item) => item.str);
+
+  // The operator list is slow to build, so it is fetched only to learn something.
+  const newFonts = [...new Set(items.filter((item) => isPrinted(item.str)).map((item) => item.fontName))]
+    .filter((name) => !learned.bold.has(name));
+  if (newFonts.length > 0 || learned.softHyphens || learned.linesChecked < LINES_TO_CHECK) {
+    const ops = await page.getOperatorList().catch(() => undefined);
+    await Promise.all(newFonts.map(async (name) => learned.bold.set(name, ops !== undefined && await isBold(page, name))));
+    const hyphens = ops ? beforeSoftHyphens(ops, pdfjs.OPS.showText) : [];
+    learned.softHyphens ||= hyphens.length > 0;
+    learned.linesChecked += items.filter((item) => item.hasEOL).length;
+    if (hyphens.length > 0) texts = restoreHyphens(texts, hyphens);
+  }
 
   const runs: TextRun[] = [];
-  for (const item of items) {
+  items.forEach((item, i) => {
     const [a, b, c, d, e, f] = item.transform as [number, number, number, number, number, number];
     const [along = 0, rise = 0] = direction(a, b);
-    if (along <= 0 || Math.abs(rise) > along * MAX_TILT) continue;
+    if (texts[i] === '' || along <= 0 || Math.abs(rise) > along * MAX_TILT) return;
     const [x = 0, y = 0] = point(e, f);
-    runs.push({ text: item.str, x, y, width: item.width, size: Math.hypot(c, d), bold: bold.get(item.fontName) ?? false });
-  }
+    runs.push({ text: texts[i]!, x, y, width: item.width, size: Math.hypot(c, d), bold: learned.bold.get(item.fontName) ?? false });
+  });
   page.cleanup();
   return { pageNumber, width, height, runs };
 }
@@ -119,14 +138,14 @@ export async function openPdf(bytes: Uint8Array, pdfjs: PdfjsLib): Promise<PdfSo
     if (allowed && !allowed.has(COPY) && !allowed.has(COPY_FOR_ACCESSIBILITY)) throw new BookError('pdf-no-copy');
 
     const info = await doc.getMetadata().then((meta) => meta.info as Record<string, unknown>, () => ({}) as Record<string, unknown>);
-    const bold = new Map<string, boolean>();
+    const learned: Learned = { bold: new Map(), linesChecked: 0, softHyphens: false };
     return {
       pageCount: doc.numPages,
       title: tidy(info.Title),
       author: tidy(info.Author),
       language: tidy(info.Language),
       outline: await readOutline(doc),
-      page: (n) => readPage(doc, n, bold),
+      page: (n) => readPage(doc, pdfjs, n, learned),
       close: () => task.destroy(),
     };
   } catch (error) {

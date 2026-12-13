@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { PDFDocument, PDFHexString, PDFName, StandardFonts, degrees } from 'pdf-lib';
+import { PDFDict, PDFDocument, type PDFFont, PDFHexString, PDFName, StandardFonts, degrees } from 'pdf-lib';
 
 export interface PdfText { text: string; x: number; y: number; size?: number; bold?: boolean; rotate?: number }
 
@@ -18,6 +18,8 @@ export interface PdfFixture {
   author?: string;
   lang?: string;
   outline?: { title: string; page: number }[];
+  /** The fonts say their hyphen is U+00AD, as some publishers' do. */
+  softHyphens?: boolean;
   pages: PdfPage[];
 }
 
@@ -45,6 +47,19 @@ function addOutline(doc: PDFDocument, entries: { title: string; page: number }[]
   doc.catalog.set(PDFName.of('Outlines'), root);
 }
 
+/** Gives a font a /ToUnicode table that is plain ASCII but for the hyphen. */
+async function softenHyphens(doc: PDFDocument, font: PDFFont): Promise<void> {
+  await font.embed();
+  const table = [
+    '/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Soft def /CMapType 2 def',
+    '1 begincodespacerange <00> <FF> endcodespacerange',
+    '2 beginbfrange <20> <2C> <0020> <2E> <7E> <002E> endbfrange',
+    '1 beginbfchar <2D> <00AD> endbfchar',
+    'endcmap CMapName currentdict /CMap defineresource pop end end',
+  ].join('\n');
+  doc.context.lookup(font.ref, PDFDict).set(PDFName.of('ToUnicode'), doc.context.register(doc.context.stream(table)));
+}
+
 /** Builds a PDF in memory, set in Times-Roman and Times-Bold. Pages are 400 × 600 unless they say otherwise. */
 export async function makePdf(f: PdfFixture): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
@@ -67,6 +82,7 @@ export async function makePdf(f: PdfFixture): Promise<Uint8Array> {
     }
   }
 
+  if (f.softHyphens) for (const font of [roman, bold]) await softenHyphens(doc, font);
   if (f.outline?.length) addOutline(doc, f.outline);
   return doc.save();
 }

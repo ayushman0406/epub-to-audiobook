@@ -1,4 +1,5 @@
 import { DomUtils, parseDocument } from 'htmlparser2';
+import { isDinkus } from '../book/scene-break';
 import type { Block } from '../book/types';
 
 export interface ContentDocument {
@@ -26,8 +27,7 @@ const NOTE_TYPES = new Set([
   'doc-noteref', 'doc-footnote', 'doc-endnote', 'doc-endnotes', 'doc-pagebreak',
 ]);
 const NOTE_MARKER = /^[0-9*†‡§¶\s]+$/;
-const DINKUS = /^[*•·⁂~#❦\s]+$/u;
-const INVISIBLE = /[­​-‍⁠﻿]/g;
+const INVISIBLE = /[\u00ad\u200b-\u200d\u2060\ufeff]/g;
 
 const isElement = (node: Node): node is Element => 'attribs' in node;
 const tokens = (value: string | undefined) => (value ?? '').split(/\s+/).filter(Boolean);
@@ -76,7 +76,7 @@ export function readContentDocument(xhtml: string): ContentDocument {
     if (text === '') {
       pending.push(...afterCurrent);
       afterCurrent = [];
-    } else if (DINKUS.test(text)) {
+    } else if (isDinkus(text)) {
       push({ kind: 'sceneBreak' });
     } else {
       push({ kind, text });
