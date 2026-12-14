@@ -36,3 +36,25 @@ export function findBox(boxes: Mp4Box[], path: string): Mp4Box | undefined {
   const box = boxes.filter((candidate) => candidate.type === type)[Number(index)];
   return box && rest.length > 0 ? findBox(box.children ?? [], rest.join('/')) : box;
 }
+
+/** The 32-bit numbers in a box from byte `from` of its body on. */
+export function numbersIn({ body }: Mp4Box, from: number): number[] {
+  const view = new DataView(body.buffer, body.byteOffset, body.length);
+  return Array.from({ length: (body.length - from) / 4 }, (_, i) => view.getUint32(from + 4 * i));
+}
+
+/** The chapters in a file's track of titles. Starts and lengths are in samples. */
+export function chaptersOf(file: Uint8Array): { title: string; start: number; length: number }[] {
+  const boxes = parseMp4(file);
+  const table = (type: string) => findBox(boxes, `moov/trak[1]/mdia/minf/stbl/${type}`)!;
+  const lengths = numbersIn(table('stts'), 8).filter((_, i) => i % 2 === 1);
+  let [at = 0] = numbersIn(table('stco'), 8);
+  let start = 0;
+  return numbersIn(table('stsz'), 12).map((size, i) => {
+    const textLength = new DataView(file.buffer, file.byteOffset + at).getUint16(0);
+    const chapter = { title: new TextDecoder().decode(file.subarray(at + 2, at + 2 + textLength)), start, length: lengths[i]! };
+    at += size;
+    start += chapter.length;
+    return chapter;
+  });
+}

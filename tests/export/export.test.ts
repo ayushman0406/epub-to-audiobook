@@ -6,7 +6,7 @@ import { joinBytes } from '../../src/lib/bytes';
 import { exportM4b, exportMp3Zip, partPlaybackBlob } from '../../src/lib/export/export';
 import type { AudioFormat, JobRecord, PartMeta } from '../../src/lib/plan/job';
 import { MemoryJobStore } from '../../src/lib/store/memory-store';
-import { findBox, parseMp4 } from '../helpers/mp4-parse';
+import { chaptersOf, findBox, numbersIn, parseMp4 } from '../helpers/mp4-parse';
 
 const COVER = Uint8Array.of(0xff, 0xd8, 0xff, 7);
 /** The packets of each part, where the bytes of packet n of part p are all 10p + n. */
@@ -34,8 +34,6 @@ async function storeOf(job: JobRecord, parts = [0, 1, 2]) {
 
 const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 const textOf = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
-/** The numbers of a table from `from` on. */
-const numbers = ({ body }: { body: Uint8Array }, from: number) => Array.from({ length: (body.length - from) / 4 }, (_, i) => new DataView(body.buffer, body.byteOffset).getUint32(from + 4 * i));
 
 describe('exportM4b', () => {
   it('joins the parts, with chapters, and the title and author as they are now', async () => {
@@ -48,12 +46,8 @@ describe('exportM4b', () => {
     expect([textOf(tag('©nam')), textOf(tag('©ART'))]).toEqual(['Emma', 'Jane Austen']);
     expect(tag('covr')).toEqual(COVER);
 
-    const chapters = findBox(boxes, 'moov/udta/chpl')!.body;
-    expect(textOf(chapters)).toContain('Chapter One');
-    expect(textOf(chapters)).toContain('Chapter Two');
-    // Both chapters, with their lengths in samples.
-    expect(numbers(findBox(boxes, 'moov/trak[1]/mdia/minf/stbl/stts')!, 8)).toEqual([1, 5 * 1024, 1, 4 * 1024]);
-    expect(numbers(findBox(boxes, 'moov/trak/mdia/minf/stbl/stsz')!, 12)).toEqual(PACKETS.flat().map(({ length }) => length));
+    expect(chaptersOf(file)).toEqual([{ title: 'Chapter One', start: 0, length: 5 * 1024 }, { title: 'Chapter Two', start: 5 * 1024, length: 4 * 1024 }]);
+    expect(numbersIn(findBox(boxes, 'moov/trak/mdia/minf/stbl/stsz')!, 12)).toEqual(PACKETS.flat().map(({ length }) => length));
     const sound = findBox(boxes, 'mdat')!.body;
     expect(sound.subarray(0, joinBytes(PACKETS.flat()).length)).toEqual(joinBytes(PACKETS.flat()));
   });
@@ -67,9 +61,7 @@ describe('exportM4b', () => {
   it('holds what there is of a book that stopped halfway', async () => {
     const job = jobOf('m4b');
     const { blob } = await exportM4b(await storeOf(job, [0]), job, 'Emma', '');
-    const boxes = parseMp4(await bytesOf(blob));
-    expect(numbers(findBox(boxes, 'moov/trak[1]/mdia/minf/stbl/stts')!, 8)).toEqual([1, 3 * 1024]);
-    expect(findBox(boxes, 'moov/udta/chpl')!.body[8]).toBe(1);
+    expect(chaptersOf(await bytesOf(blob))).toEqual([{ title: 'Chapter One', start: 0, length: 3 * 1024 }]);
   });
 });
 
@@ -127,7 +119,7 @@ describe('partPlaybackBlob', () => {
     const blob = await partPlaybackBlob(await storeOf(job), job, 1);
     expect(blob.type).toBe('audio/mp4');
     const boxes = parseMp4(await bytesOf(blob));
-    expect(numbers(findBox(boxes, 'moov/trak/mdia/minf/stbl/stsz')!, 12)).toEqual([9, 9]);
+    expect(numbersIn(findBox(boxes, 'moov/trak/mdia/minf/stbl/stsz')!, 12)).toEqual([9, 9]);
     expect(findBox(boxes, 'mdat')!.body).toEqual(joinBytes(PACKETS[1]!));
     expect([findBox(boxes, 'moov/trak[1]'), findBox(boxes, 'moov/udta')]).toEqual([undefined, undefined]);
   });
