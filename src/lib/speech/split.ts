@@ -36,11 +36,13 @@ function halve(text: string): string[] {
   return [characters.slice(0, half).join(''), characters.slice(half).join('')].filter(Boolean);
 }
 
-/** Cuts text in pieces that join back to the same text. */
-const cut = (text: string, level: 0 | 1 | 2): string[] => (level === 2 ? halve(text) : text.match(PIECES[level]!) ?? []);
+/** Cuts after semicolons, colons and dashes (level 0), after commas (1), or in two near the middle (2). The pieces join back to the same text. */
+export const cut = (text: string, level: 0 | 1 | 2): string[] => (level === 2 ? halve(text) : text.match(PIECES[level]!) ?? []);
 
-/** Splits after semicolons, colons and dashes (level 0), after commas (1), or in two near the middle (2). */
 export const splitFiner = (text: string, level: 0 | 1 | 2): string[] => cut(text, level).map((piece) => piece.trim());
+
+/** Seconds of silence between a piece of a paragraph and the next. */
+export const pauseAfter = (piece: string) => (/[.!?…]["')\]]*$/.test(piece) ? PAUSE.afterSentence : PAUSE.afterClause);
 
 const SURELY_SHORT = 200;
 
@@ -67,8 +69,5 @@ export async function splitForModel(text: string, countTokens: (text: string) =>
     }
     chunks.push(chunk);
   }
-  return chunks.map((chunk) => chunk.trim()).map((chunk) => ({
-    text: chunk,
-    pauseAfter: /[.!?…]["')\]]*$/.test(chunk) ? PAUSE.afterSentence : PAUSE.afterClause,
-  }));
+  return chunks.map((chunk) => chunk.trim()).map((chunk) => ({ text: chunk, pauseAfter: pauseAfter(chunk) }));
 }

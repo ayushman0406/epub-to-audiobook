@@ -2,7 +2,7 @@ const MATTER_TITLE = new RegExp(`^(${[
   '((front|back) )?cover', 'title page', 'half title', 'copyright( page)?', 'colophon', '(also|other books|books) by .+', 'dedication',
   'contents', 'table of contents', 'list of (figures|tables|illustrations|plates|maps)',
   'acknowledge?ments', 'notes', 'endnotes', 'footnotes', 'references', 'bibliography', 'works cited',
-  '((general|subject|author|name) )?index', 'index of .+', 'about the authors?',
+  '((general|subject|author|name) )?index', 'index of .+', 'about the authors?', '(full )?(project gutenberg\\S* )?licen[cs]e',
 ].join('|')})$`);
 
 const MATTER_TYPES = new Set([

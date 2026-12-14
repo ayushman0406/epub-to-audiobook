@@ -68,7 +68,7 @@ describe('initials', () => {
     ['In A. D. 79. From 300 B. C. to 200 B.C. The end.', 'In A-D 79. From 300 B-C to 200 B-C. The end.'],
     ['P. V. Smith', 'P V Smith'],
     ['“T. S. Eliot,” he said.', '"T S Eliot," he said.'],
-    ['J. Edgar Hoover', 'J Edgar Hoover'],
+    ['J. Edgar Hoover', 'J Edgar Hoover'], ['the book V. S. Naipaul wrote', 'the book V S Naipaul wrote'], ['In part V I ask why. See part v c. 4', 'In part 5 I ask why. See part 5 c. 4'],
     ['Edna J. O’Brien', 'Edna J O\'Brien'],
     ['I. M. Pei', 'I M Pei'],
     ['So did I. Harry laughed. He took vitamin C. Doctors shrugged.', 'So did I. Harry laughed. He took vitamin C. Doctors shrugged.'],
@@ -84,7 +84,7 @@ describe('Roman numerals', () => {
       ['I Remember', 'I Remember'], ['CHAPTER XIV', 'chapter 14'], ['CHAPTER L.', 'chapter 50.'], ['Act I', 'Act 1'], ['Part V: The End', 'Part 5: The End'],
       ['C. Results', 'C. Results'], ['Appendix C', 'Appendix C'], ['L', 'L'], ['MIX WELL', 'mix well'],
       ['V. Storms', '5. Storms'], ['V. S. Naipaul', 'V S Naipaul'],
-      ['Act I Begins', 'Act 1 Begins'], ['CV Advice', 'CV Advice'], ['Our Part I. Play', 'Our Part 1. Play'],
+      ['Act I Begins', 'Act 1 Begins'], ['Book V A New Life', 'Book 5 A New Life'], ['CV Advice', 'CV Advice'], ['CHAPTER V. Advice from a Cat', 'chapter 5. Advice from a Cat'], ['Book X. The Sea', 'Book 10. The Sea'], ['Section C. Results', 'Section C. Results'], ['Our Part I. Play', 'Our Part 1. Play'],
     ], h);
   });
 

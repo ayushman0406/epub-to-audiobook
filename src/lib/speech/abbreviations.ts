@@ -60,7 +60,13 @@ export const ABBREVIATIONS: Rule[] = [
 ];
 
 /** "Vitamin C" and "plan B" name a thing by a letter. */
-const LETTERED = '(?<!\\b(?:appendix|block|class|exhibit|figure|grade|group|hepatitis|letter|option|part|plan|point|section|team|type|unit|vitamin|wing)\\s)';
+const LABELS = [
+  'appendix', 'block', 'class', 'exhibit', 'figure', 'grade', 'group', 'hepatitis', 'letter', 'option', 'part', 'plan', 'point', 'section', 'team', 'type',
+  'unit', 'vitamin', 'wing',
+];
+/** Headings use these too, with a letter or a numeral: "CHAPTER V." But in "the book V. S. Naipaul wrote" the V is an initial. */
+const HEADING_LABELS = [...LABELS, 'act', 'book', 'chapter', 'scene', 'volume'].flatMap((label) => [label[0]!.toUpperCase() + label.slice(1), label.toUpperCase()]);
+const LETTERED = `(?<!\\b(?:${[...LABELS, ...HEADING_LABELS].join('|')})\\s)`;
 /** "B. Leasing" starts an item of a list, but "J. Edgar Hoover" is a name. */
 const NOT_LISTED = '(?!^[A-E]\\.\\s+\\p{Lu}\\p{Ll})';
 const ALONE = `${LETTERED}${NOT_LISTED}(?<![\\p{L}\\p{N}.'])`;

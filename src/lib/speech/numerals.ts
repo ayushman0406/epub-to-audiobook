@@ -20,6 +20,9 @@ const MORE = `(?:(?:\\s*[,&-]\\s*|\\s+(?:and|or|to)\\s+)(?![CIL]\\b)${ROMAN}${NO
 /** A group that matches '' where the I of "Part I" is a numeral, and is undefined in "the part I like". */
 const CLOSED = `(?:(?=$|\\s*[.,;:!?)\\]"'—…]|\\s+(?:of|and|or|to)\\b)()|)`;
 
+/** A group for a letter that stands alone after the numeral. */
+const NEXT_LETTER = '(?:(?=\\s+(\\p{L})\\b)|)';
+
 const isOneCase = (text: string) => text === text.toUpperCase() || text === text.toLowerCase();
 const digits = (numeral: string) => String(fromRoman(numeral.toUpperCase()));
 
@@ -32,9 +35,11 @@ export function readFirstNumeral(text: string, kind: 'heading' | 'paragraph'): s
     .replace(re(`^(?=[XVI]{2})${ROMAN}(?=\\s+["']?\\p{Lu})`), digits);
 }
 
-function isNumber(label: string, numeral: string, isClosed: boolean): boolean {
+function isNumber(label: string, numeral: string, isClosed: boolean, nextLetter = ''): boolean {
   if (numeral.length > 1) return true;
   if (/[CL]/i.test(numeral)) return /^chapter$/i.test(label);
+  // Both letters are initials in "the book V S Naipaul wrote", but not in "Part V A New Life".
+  if (/[B-HJ-Z]/.test(nextLetter)) return false;
   return numeral !== 'I' || (isClosed && /^\p{Lu}/u.test(label) && !/^war$/i.test(label));
 }
 
@@ -42,9 +47,9 @@ function isNumber(label: string, numeral: string, isClosed: boolean): boolean {
 export function readNumerals(text: string, kind: 'heading' | 'paragraph'): string {
   return text
     .replace(/\b(world war )(i)\b/gi, '$11')
-    .replace(re(`\\b((?:${NUMBERED})s?)(\\s+)(${ROMAN})${NOT_IN_WORD}(${MORE})${CLOSED}`, 'giu'),
-      (whole, label: string, space: string, first: string, more: string, closed?: string) => {
-        if (!more && !isNumber(label, first, kind === 'heading' || closed !== undefined)) return whole;
+    .replace(re(`\\b((?:${NUMBERED})s?)(\\s+)(${ROMAN})${NOT_IN_WORD}(${MORE})${CLOSED}${NEXT_LETTER}`, 'giu'),
+      (whole, label: string, space: string, first: string, more: string, closed?: string, nextLetter?: string) => {
+        if (!more && !isNumber(label, first, kind === 'heading' || closed !== undefined, nextLetter)) return whole;
         return label + space + digits(first) + more.replace(/[CLXVI]+/gi, (numeral) => (isOneCase(numeral) ? digits(numeral) : numeral));
       })
     .replace(re(`\\b(${RULER})\\s+(?![CL]\\b|[VX]\\.?\\s+(?!${STARTERS})\\p{Lu})(${ROMAN})${NOT_IN_WORD}${CLOSED}`),
