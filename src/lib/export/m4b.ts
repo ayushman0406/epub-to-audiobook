@@ -1,8 +1,8 @@
 import { AAC_ASC_24K_MONO } from '../audio/adts';
 import { SAMPLE_RATE } from '../audio/pcm';
 import type { Cover } from '../book/types';
-import { joinBytes } from '../bytes';
-import { box, fullBox, letters, u16, u32, u32s, u64, u8 } from './mp4-boxes';
+import { joinBytes, latin1, u16, u32, u32s, u64, u8 } from '../bytes';
+import { box, fullBox } from './mp4-boxes';
 
 export interface M4bInput {
   parts: { packetSizes: number[] }[];
@@ -51,7 +51,7 @@ function datedBox(type: string, flags: number, between: number[], duration: numb
 }
 
 const handler = (type: string, name: string, maker = '\0\0\0\0') =>
-  fullBox('hdlr', 0, 0, u32(0), letters(type + maker), u32(0, 0), letters(`${name}\0`));
+  fullBox('hdlr', 0, 0, u32(0), latin1(type + maker), u32(0, 0), latin1(`${name}\0`));
 
 const table = (type: string, rows: number[][]) => fullBox(type, 0, 0, u32(rows.length), u32s(rows.flat()));
 const sizeTable = (sizes: number[]) => fullBox('stsz', 0, 0, u32(0, sizes.length), u32s(sizes));
@@ -133,8 +133,8 @@ function tagBox({ title, author, cover }: NonNullable<M4bInput['tags']>): Uint8A
 }
 
 const soundDataHeader = (length: number) => (length + 8 > MAX_U32
-  ? joinBytes([u32(1), letters('mdat'), u64(length + 16)])
-  : joinBytes([u32(length + 8), letters('mdat')]));
+  ? joinBytes([u32(1), latin1('mdat'), u64(length + 16)])
+  : joinBytes([u32(length + 8), latin1('mdat')]));
 
 /** The bytes of an M4B file that come before and after its sound, which is each part's packets in order. */
 export function layoutM4b({ parts, chapters, tags }: M4bInput): { head: Uint8Array<ArrayBuffer>; tail: Uint8Array<ArrayBuffer> } {
@@ -158,7 +158,7 @@ export function layoutM4b({ parts, chapters, tags }: M4bInput): { head: Uint8Arr
   const userData = [...(hasChapters ? [chapterList(chapters)] : []), ...(tags ? [tagBox(tags)] : [])];
 
   const headOf = (length: number) => joinBytes([
-    box('ftyp', letters('M4B \0\0\0\0M4B M4A mp42isom')),
+    box('ftyp', latin1('M4B \0\0\0\0M4B M4A mp42isom')),
     box('moov',
       datedBox('mvhd', 0, [1000], milliseconds(samples),
         u32(0x10000), u16(0x100, 0), u32(0, 0), UNSCALED, u32(0, 0, 0, 0, 0, 0), u32(hasChapters ? 3 : 2)),
