@@ -9,8 +9,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "dev": "node scripts/copy-runtime-assets.mjs && astro dev",
+    "build": "node scripts/copy-runtime-assets.mjs && astro build",
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",

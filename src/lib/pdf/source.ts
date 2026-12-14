@@ -154,7 +154,11 @@ function refusal(error: unknown): BookError {
 /** Opens a PDF with pdf.js. Throws BookError for a file we can't or won't read. Only a browser can render the cover. */
 export async function openPdf(bytes: Uint8Array, pdfjs: PdfjsLib, { renderCover = false } = {}): Promise<PdfSource> {
   // pdf.js hands the bytes to its worker, which would leave the caller's copy empty.
-  const task = pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0, fontExtraProperties: true });
+  const task = pdfjs.getDocument({
+    data: new Uint8Array(bytes), verbosity: 0, fontExtraProperties: true,
+    // Covers stored as JPEG 2000 or JBIG2 stay blank without the files that scripts/copy-runtime-assets.mjs puts there.
+    ...(renderCover && { wasmUrl: '/pdfjs/' }),
+  });
   try {
     const doc = await task.promise;
     const allowed = await doc.getPermissions();
