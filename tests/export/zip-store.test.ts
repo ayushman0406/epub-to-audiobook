@@ -47,6 +47,15 @@ describe('zipStore', () => {
     }
   });
 
+  it('says it comes from Unix, or the unzip of macOS garbles names', async () => {
+    const bytes = new Uint8Array(await (await zipStore(entries.slice(1, 2), date)).arrayBuffer());
+    const list = 30 + text('東京 🦊.mp3').length + 9;
+    const view = new DataView(bytes.buffer, list);
+    expect(view.getUint16(4, true)).toBe(0x0314);
+    // Unix files have permissions too: the owner may write, everyone may read.
+    expect(view.getUint32(38, true) >>> 16).toBe(0o100644);
+  });
+
   it('adds up the checksum of a file that comes in pieces', async () => {
     const [{ blob }] = entries as [typeof entries[number]];
     expect(await Array.fromAsync(blob.stream() as AsyncIterable<Uint8Array>)).not.toHaveLength(1);

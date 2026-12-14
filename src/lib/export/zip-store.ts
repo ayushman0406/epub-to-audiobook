@@ -6,6 +6,9 @@ const u16 = (...values: number[]) => Uint8Array.from(values.flatMap((value) => [
 const u32 = (...values: number[]) => Uint8Array.from(values.flatMap((value) => [value, value >> 8, value >> 16, value >> 24]));
 
 const VERSION = 20;
+/** For an unpacker that can't read UTF-8 names. It takes them as they are when the ZIP comes from Unix, and otherwise as MS-DOS text. */
+const FROM_UNIX = 3 << 8;
+const READABLE_FILE = 0o100644 * 2 ** 16;
 const UTF8_NAME = 0x0800;
 const NOT_COMPRESSED = 0;
 /** The bytes in front of each file, not counting its name. */
@@ -34,7 +37,7 @@ export async function zipStore(entries: { name: string; blob: Blob }[], date: Da
       u16(VERSION, UTF8_NAME, NOT_COMPRESSED, time, day), u32(await checksum(blob), blob.size, blob.size), u16(name.length, 0),
     ]);
     files.push(joinBytes([u32(0x04034b50), description, name]), blob);
-    list.push(u32(0x02014b50), u16(VERSION), description, u16(0, 0, 0), u32(0, at), name);
+    list.push(u32(0x02014b50), u16(FROM_UNIX | VERSION), description, u16(0, 0, 0), u32(READABLE_FILE, at), name);
     at += FILE_HEADER + name.length + blob.size;
   }
   const listBytes = joinBytes(list);
