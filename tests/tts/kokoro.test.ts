@@ -1,8 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { env, type PreTrainedTokenizer, type StyleTextToSpeech2Model, Tensor } from '@huggingface/transformers';
+import { InferenceSession, Tensor as RuntimeTensor } from 'onnxruntime-node';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MODEL_ID, MODEL_REVISION } from '../../src/config';
 import { DownloadFailed, TooLongForModel } from '../../src/lib/render/errors';
@@ -11,8 +10,15 @@ import { loadKokoro, PinnedKokoro } from '../../src/lib/tts/kokoro';
 const VOICES_FOLDER = 'node_modules/kokoro-js/voices';
 const ids = (length: number) => new Tensor('int64', new BigInt64Array(length), [1, length]);
 
+/** The numbers in a voice's file for a text of so many tokens. */
+function rowOf(voice: string, tokens: number) {
+  const file = readFileSync(`${VOICES_FOLDER}/${voice}.bin`);
+  return new Float32Array(file.buffer, file.byteOffset, file.length / 4).slice((tokens - 2) * 256, (tokens - 1) * 256);
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('PinnedKokoro', () => {
@@ -31,9 +37,7 @@ describe('PinnedKokoro', () => {
   it('gives the model the row of the voice that fits the length of the text', async () => {
     const { kokoro, given } = onDisk();
     const sound = await kokoro.generate_from_ids(ids(100), { voice: 'af_heart', speed: 0.9 });
-    const file = readFileSync(`${VOICES_FOLDER}/af_heart.bin`);
-    const voice = new Float32Array(file.buffer, file.byteOffset, file.length / 4);
-    expect(given[0]!.style.data).toEqual(voice.slice(98 * 256, 99 * 256));
+    expect(given[0]!.style.data).toEqual(rowOf('af_heart', 100));
     expect(given[0]!.style.dims).toEqual([1, 256]);
     expect([...given[0]!.speed.data]).toEqual([Math.fround(0.9)]);
     expect(given[0]!.input_ids.dims).toEqual([1, 100]);
@@ -69,34 +73,64 @@ describe('PinnedKokoro', () => {
   });
 });
 
+/** Keeps downloads in memory. In Node, transformers.js leaves it to the cache to report how far the model has come. */
+function memoryCache() {
+  const files = new Map<string, Uint8Array<ArrayBuffer>>();
+  return {
+    match: async (url: string) => files.has(url) ? new Response(files.get(url)) : undefined,
+    async put(url: string, response: Response, onProgress?: (progress: { loaded: number; total: number }) => void) {
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      files.set(url, bytes);
+      for (const part of [0.5, 1]) onProgress?.({ loaded: part * bytes.length, total: bytes.length });
+    },
+  };
+}
+
 describe('loadKokoro', () => {
+  /** Stands in for the runtime. The real one for Node aborts when Vitest ends a process that has used it. */
+  const run = vi.fn();
   beforeEach(() => {
-    env.cacheDir = mkdtempSync(join(tmpdir(), 'kokoro-'));
-    env.allowLocalModels = false;
-    return () => rmSync(env.cacheDir!, { recursive: true });
+    Object.assign(env, { allowLocalModels: false, useCustomCache: true, customCache: memoryCache() });
+    run.mockImplementation(async () => ({ waveform: new RuntimeTensor('float32', Float32Array.of(0.5, -0.5), [1, 2]) }));
+    vi.spyOn(InferenceSession, 'create').mockResolvedValue({ inputNames: ['input_ids', 'style', 'speed'], outputNames: ['waveform'], run } as unknown as InferenceSession);
   });
 
   const MODEL_SIZE = 200_000;
-  /** Hugging Face with a model that is no model. `modelAnswer` is what it says when asked for that. */
+  /** Hugging Face with small files. `modelAnswer` is what it says when asked for the model. */
   function fakeHub(modelAnswer = async () => new Response(new Uint8Array(MODEL_SIZE), { headers: { 'Content-Length': String(MODEL_SIZE) } })) {
     const files: Record<string, object> = {
       'config.json': { model_type: 'style_text_to_speech_2' },
-      'tokenizer.json': { added_tokens: [], normalizer: null, pre_tokenizer: null, post_processor: null, decoder: null, model: { type: 'Unigram', vocab: [['a', 0]], unk_id: 0 } },
-      'tokenizer_config.json': { tokenizer_class: 'PreTrainedTokenizer', model_max_length: 512, unk_token: 'a' },
+      // One token for every sound, as in the real one.
+      'tokenizer.json': {
+        added_tokens: [], normalizer: null, post_processor: null, decoder: null,
+        pre_tokenizer: { type: 'Split', pattern: { Regex: '' }, behavior: 'Isolated', invert: false }, model: { vocab: { $: 0, h: 50, l: 54 } },
+      },
+      'tokenizer_config.json': { tokenizer_class: 'PreTrainedTokenizer', model_max_length: 512, unk_token: '$' },
     };
     const asked: string[] = [];
     vi.stubGlobal('fetch', async (url: string) => {
       asked.push(String(url));
       const json = files[String(url).split('/').at(-1)!];
-      return json ? Response.json(json) : modelAnswer();
+      return json ? new Response(JSON.stringify(json), { headers: { 'Content-Length': String(JSON.stringify(json).length) } }) : modelAnswer();
     });
     return asked;
   }
-  const load = (onProgress?: (loaded: number, total: number) => void) => loadKokoro('cpu', { voiceBaseUrl: 'file:///none', onProgress });
+  const load = (onProgress?: (loaded: number, total: number) => void) => loadKokoro('cpu', { voiceBaseUrl: pathToFileURL(VOICES_FOLDER).href, onProgress });
+
+  it('gives a voice that speaks', async () => {
+    fakeHub();
+    const voice = await load();
+    expect(voice.device).toBe('cpu');
+    expect(await voice.synthesize('Hello.', { voice: 'af_bella', speed: 1.25 })).toEqual(Float32Array.of(0.5, -0.5));
+    const [{ input_ids, style, speed }] = run.mock.calls[0]!;
+    expect(input_ids.dims).toEqual([1, [...'həlˈoʊ.'].length]);
+    expect(style.data).toEqual(rowOf('af_bella', 7));
+    expect(speed.data).toEqual(Float32Array.of(1.25));
+  });
 
   it('asks for the 8-bit model at the pinned revision, and nothing else than Kokoro', async () => {
     const asked = fakeHub();
-    await load().catch(() => {});
+    await load();
     const base = `https://huggingface.co/${MODEL_ID}/resolve/${MODEL_REVISION}/`;
     expect(asked.sort()).toEqual(['config.json', 'onnx/model_quantized.onnx', 'tokenizer.json', 'tokenizer_config.json'].map((name) => base + name));
   });
@@ -104,7 +138,7 @@ describe('loadKokoro', () => {
   it('reports the progress of all files as one, which never goes back', async () => {
     fakeHub();
     const seen: [number, number][] = [];
-    await load((loaded, total) => seen.push([loaded, total])).catch(() => {});
+    await load((loaded, total) => seen.push([loaded, total]));
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every(([, total]) => total > MODEL_SIZE && total < MODEL_SIZE + 1000)).toBe(true);
     expect(seen.map(([loaded]) => loaded)).toEqual(seen.map(([loaded]) => loaded).toSorted((a, b) => a - b));
@@ -119,10 +153,10 @@ describe('loadKokoro', () => {
     await expect(load()).rejects.toThrow(DownloadFailed);
   });
 
+  // Last, because transformers.js remembers for good when the runtime doesn't start the first time.
   it("doesn't blame the download when the model is there but won't run", async () => {
     fakeHub();
-    const error: Error = await load().then(() => expect.unreachable(), (reason) => reason);
-    expect(error).toBeInstanceOf(Error);
-    expect(error).not.toBeInstanceOf(DownloadFailed);
+    vi.mocked(InferenceSession.create).mockRejectedValue(new Error("This model won't run."));
+    await expect(load()).rejects.toThrow("This model won't run.");
   });
 });
