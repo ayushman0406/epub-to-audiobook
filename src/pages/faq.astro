@@ -1,0 +1,94 @@
+---
+import Content from '../layouts/Content.astro';
+---
+
+<Content
+  title="FAQ"
+  h1="Questions and answers"
+  description="Is it free, does my book get uploaded, why does it take hours, and which apps play M4B files? Short answers about the EPUB and PDF to audiobook converter."
+>
+  <h2>Is it free?</h2>
+  <p>
+    Yes. There’s no account to make and no limit on how long a book can be. Ads around the converter pay for the site, which
+    costs little to run because your computer does the work.
+  </p>
+
+  <h2>Does my book get uploaded?</h2>
+  <p>
+    No. Your browser opens the file and makes the audiobook on your computer. The site has no server that receives books, so
+    there’s nowhere for it to go. <a href="/privacy">The privacy page</a> lists what your browser does download: the voice and
+    the ads.
+  </p>
+
+  <h2>Why does it take so long?</h2>
+  <p>
+    Your own computer speaks every sentence, and a book has tens of thousands of them. On a laptop with a graphics chip, Chrome
+    makes a 10-hour book in about two hours. Without one, it can take most of a day. Before you start, the converter times your
+    computer on a few lines of your book and tells you how long the whole book will take.
+  </p>
+
+  <h2>Which browser is fastest?</h2>
+  <p>
+    Chrome or Edge on a computer with a graphics chip, at about five times real time. Safari manages about three times and
+    Firefox about one and a half. A browser that can’t use the graphics chip speaks at about half real time.
+    <a href="/how-it-works#why-it-takes-a-while">How it works</a> has the full table.
+  </p>
+
+  <h2>Can I close the tab?</h2>
+  <p>
+    Yes. Each part is saved as soon as it’s made. Come back later and choose the same file, and the converter offers to carry on
+    where it stopped. Your book is also listed under Saved books on the converter, where Continue works without the file.
+    Nothing is made while the tab is closed, though, and a private window forgets everything when you close it.
+  </p>
+
+  <h2>Why can’t it read my PDF?</h2>
+  <p>
+    Usually because the PDF is scanned: pictures of pages with no text in them. Try selecting a sentence in your PDF reader. If
+    you can’t, it’s scanned. An OCR program such as the free OCRmyPDF can add the text, and then the converter can read it.
+  </p>
+  <p>
+    It also can’t open PDFs locked with a password or DRM, or PDFs whose publisher turned off copying text.
+    <a href="/guides/getting-the-best-from-pdfs">Getting the best from PDFs</a> covers the rest.
+  </p>
+
+  <h2>Where is the audio kept, and how do I delete it?</h2>
+  <p>
+    In your browser, in storage that belongs to this site, on your own computer. A 10-hour book takes about 220 MB. It stays
+    until you delete it with the Delete button under Saved books on the converter. Clearing this site’s data in your browser’s
+    settings removes everything, the voice included.
+  </p>
+  <p>
+    The converter asks your browser to keep this storage, but a browser short of disk space may still clear it. Download the
+    finished book to be safe. The downloaded file is yours, like any other file.
+  </p>
+
+  <h2>Which apps play M4B files?</h2>
+  <p>
+    On an iPhone, BookPlayer and Apple Books. On Android, audiobook players such as Voice and Smart AudioBook Player. On a
+    computer, Apple Books on a Mac, or VLC on Windows, Mac and Linux. Most of them show the chapters and remember where you
+    stopped. If your player won’t take an M4B, make MP3s instead: one file per chapter, which almost anything plays.
+  </p>
+  <p>
+    The guides for <a href="/guides/audiobook-on-iphone">the iPhone</a> and <a href="/guides/audiobook-on-android">Android</a>
+    go through it step by step.
+  </p>
+
+  <h2>Can I use it on my phone?</h2>
+  <p>
+    Yes, for short books, for trying the voices and for listening. Phones pause a page when the screen locks or you switch apps,
+    so making a long book on one means keeping the screen on with the page in front. When you come back, it carries on from the
+    last part it saved. For anything long, a computer is much quicker, and you can copy the file to your phone afterwards.
+  </p>
+
+  <h2>Which languages does it speak?</h2>
+  <p>
+    English only, with American and British voices. A book in another language comes out sounding wrong, and the converter warns
+    you when a book says it’s in another language.
+  </p>
+
+  <h2>Do I need to download the voice every time?</h2>
+  <p>
+    No. Your browser keeps it after the first download, which is 310 MB or 88 MB depending on your computer. You only download it
+    again if you clear this site’s data, use a private window, or your browser clears its storage to free up space.
+  </p>
+</Content>

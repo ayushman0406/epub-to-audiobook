@@ -1,27 +1,60 @@
 ---
-const CONVERTERS = [
-  { href: '/pdf-to-audiobook', label: 'PDF to audiobook' },
-  { href: '/pdf-to-mp3', label: 'PDF to MP3' },
-  { href: '/epub-to-audiobook', label: 'EPUB to audiobook' },
-  { href: '/epub-to-m4b', label: 'EPUB to M4B' },
-  { href: '/epub-to-mp3', label: 'EPUB to MP3' },
+const GROUPS = [
+  {
+    label: 'Converters',
+    links: [
+      { href: '/pdf-to-audiobook', label: 'PDF to audiobook' },
+      { href: '/pdf-to-mp3', label: 'PDF to MP3' },
+      { href: '/epub-to-audiobook', label: 'EPUB to audiobook' },
+      { href: '/epub-to-m4b', label: 'EPUB to M4B' },
+      { href: '/epub-to-mp3', label: 'EPUB to MP3' },
+    ],
+  },
+  {
+    label: 'Help',
+    links: [
+      { href: '/how-it-works', label: 'How it works' },
+      { href: '/voices', label: 'Voices' },
+      { href: '/faq', label: 'FAQ' },
+      { href: '/guides/audiobook-on-iphone', label: 'Audiobooks on an iPhone' },
+      { href: '/guides/audiobook-on-android', label: 'Audiobooks on Android' },
+      { href: '/guides/getting-the-best-from-pdfs', label: 'Getting the best from PDFs' },
+    ],
+  },
+  {
+    label: 'This site',
+    links: [
+      { href: '/about', label: 'About' },
+      { href: '/privacy', label: 'Privacy' },
+      { href: '/terms', label: 'Terms' },
+    ],
+  },
 ];
 ---
 
 <footer class="site-footer">
   <div class="wrap">
-    <nav aria-label="Converters">
-      <ul>
-        {CONVERTERS.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}
-      </ul>
-    </nav>
+    <div class="groups">
+      {
+        GROUPS.map(({ label, links }) => (
+          <nav aria-label={label}>
+            <h2>{label}</h2>
+            <ul>
+              {links.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}
+            </ul>
+          </nav>
+        ))
+      }
+    </div>
     <p>Free to use. The voice runs in your browser.</p>
   </div>
 </footer>
 
 <style>
   .site-footer { margin-top: var(--space-8); padding-block: 28px 36px; border-top: 1px solid var(--rule); font-size: var(--step--1); color: var(--ink-muted); }
-  ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-1) 22px; margin: 0 0 10px; padding: 0; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-5) var(--space-6); margin-bottom: var(--space-5); }
+  h2 { margin: 0 0 var(--space-1); font: 600 var(--step--1)/1.4 var(--font-ui); color: var(--ink); }
+  ul { list-style: none; margin: 0; padding: 0; }
   a { display: inline-block; padding-block: 6px; }
   p { margin: 0; }
 </style>

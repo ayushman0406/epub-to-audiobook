@@ -1,0 +1,42 @@
+---
+import Content from '../layouts/Content.astro';
+import { DEFAULT_VOICE, VOICES, sampleLine } from '../lib/tts/voices';
+
+const [first] = VOICES;
+const curly = (text: string) => text.replaceAll("'", '’');
+---
+
+<Content
+  title="Voices"
+  h1="The voices"
+  description="Hear all nine English voices before you make an audiobook: four women and five men, with American and British accents."
+>
+  <p>
+    There are nine English voices, six American and three British. They’re listed in the order Kokoro’s makers grade them, best
+    first. {first.name} is the one the converter starts with.
+  </p>
+  <p>
+    Each sample says the same line at speed 0.9, the speed the converter starts with: “{curly(sampleLine(first.name))}” Once
+    the voice has downloaded, the Hear it button on the converter reads a few lines of your own book instead.
+  </p>
+
+  <ul class="voices">
+    {
+      VOICES.map(({ id, name, accent, gender }) => (
+        <li>
+          <h2 id={id}>{name}</h2>
+          <p>{accent}, {gender}{id === DEFAULT_VOICE && ' · the default'}</p>
+          <audio controls preload="none" src={`/voices/${id}.mp3`} aria-label={`${name}’s sample`} />
+        </li>
+      ))
+    }
+  </ul>
+</Content>
+
+<style>
+  :global(.article) .voices { margin: var(--space-6) 0 0; padding: 0; list-style: none; }
+  .voices li { margin: 0; padding-block: var(--space-4); border-top: 1px solid var(--rule); }
+  .voices h2 { margin: 0; font-size: var(--step-2); }
+  .voices p { margin: 2px 0 var(--space-3); font: 400 var(--step--1)/1.5 var(--font-ui); color: var(--ink-muted); }
+  .voices audio { display: block; width: 100%; max-width: 26rem; }
+</style>

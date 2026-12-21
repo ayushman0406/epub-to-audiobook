@@ -1,0 +1,37 @@
+---
+import Content from '../../layouts/Content.astro';
+
+interface Guide {
+  frontmatter: { title: string; description: string; order: number };
+  file: string;
+}
+
+const guides = Object.values(import.meta.glob<Guide>('./*.md', { eager: true }))
+  .sort((a, b) => a.frontmatter.order - b.frontmatter.order)
+  .map(({ frontmatter, file }) => ({ ...frontmatter, href: `/guides/${file.split('/').pop()!.replace(/\.md$/, '')}` }));
+---
+
+<Content
+  title="Guides"
+  description="Step-by-step guides for audiobooks made from EPUBs and PDFs: listening on an iPhone or Android phone, and getting clean audio from PDFs."
+>
+  <p>Help with the steps around the converter: getting your audiobook onto a phone, and making a PDF read well.</p>
+
+  <ul class="guides">
+    {
+      guides.map(({ title, description, href }) => (
+        <li>
+          <h2><a href={href}>{title}</a></h2>
+          <p>{description}</p>
+        </li>
+      ))
+    }
+  </ul>
+</Content>
+
+<style>
+  :global(.article) .guides { margin: var(--space-6) 0 0; padding: 0; list-style: none; }
+  .guides li { margin: 0; padding-block: var(--space-4); border-top: 1px solid var(--rule); }
+  .guides h2 { margin: 0 0 var(--space-1); font-size: var(--step-2); }
+  .guides p { margin: 0; }
+</style>

@@ -13,6 +13,10 @@ export const VOICES: readonly { id: VoiceId; name: string; accent: 'American' | 
   { id: 'bm_fable', name: 'Fable', accent: 'British', gender: 'male' },
 ];
 
+/** What each voice says in its sample on the Voices page, made by scripts/make-voice-samples.mjs. */
+export const sampleLine = (name: string) =>
+  `Hello, I'm ${name}. I can read your book aloud, chapter by chapter, right here in your browser. Your file never leaves your computer.`;
+
 export const SPEEDS = [0.8, 0.9, 1.0, 1.1, 1.25] as const;
 export const DEFAULT_SPEED = 0.9;
 export const DEFAULT_VOICE: VoiceId = 'af_heart';
