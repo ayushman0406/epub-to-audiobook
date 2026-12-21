@@ -12,6 +12,15 @@ export default defineConfig({
       testMatch: '*.pages.spec.ts',
       use: { ...devices['Desktop Chrome'] },
     },
+    {
+      // The sample made with the real voice. The spec opens a browser whose profile lives in .cache/pw-profile, so the voice
+      // model downloads once; Playwright's config can't open a persistent context itself.
+      name: 'convert',
+      testDir: 'e2e',
+      testMatch: 'convert.spec.ts',
+      timeout: 30 * 60_000,
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
   webServer: {
     // --ignore-lock keeps the server in the foreground: Astro moves it to the background when it thinks an AI agent ran it,
