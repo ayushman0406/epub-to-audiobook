@@ -1,0 +1,111 @@
+---
+import Base from '../layouts/Base.astro';
+import type { AudioFormat } from '../lib/plan/job';
+import AdSlot from './AdSlot.astro';
+import Converter from './converter/Converter.svelte';
+
+interface Props {
+  title: string;
+  description: string;
+  h1: string;
+  defaultFormat: AudioFormat;
+}
+
+const { title, description, h1, defaultFormat } = Astro.props;
+// "/pdf-to-mp3.html" while building, "/pdf-to-mp3" when served.
+const path = Astro.url.pathname.replace(/(?:\/index)?\.html$/, '') || '/';
+---
+
+<Base title={title} description={description} path={path}>
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1>{h1}</h1>
+        <p class="tagline">The voice runs on your computer. Your book never leaves.</p>
+      </div>
+      <figure class="mini-page" aria-hidden="true">
+        <p class="struck"><s>FIVE FABLES FROM AESOP</s><span class="mark-label">running header</span></p>
+        <p class="chapter">The Fox and the Grapes</p>
+        <p><span class="small-caps">A famished fox</span> saw some clusters of ripe black grapes hanging from a trellised vine.</p>
+        <p class="struck"><s>1 The saying “sour grapes” comes from this fable.</s><span class="mark-label">footnote</span></p>
+        <p class="struck"><s>2</s><span class="mark-label">page number</span></p>
+      </figure>
+    </div>
+
+    <Converter client:load defaultFormat={defaultFormat} />
+    <AdSlot slot="belowTool" />
+
+    <div class="explain">
+      <div>
+        <slot />
+        <h2>How it works</h2>
+        <p>
+          Your browser reads the file: the chapters, the title, the cover. You pick a voice and press Make audiobook. The Kokoro
+          voice model downloads once (88 MB, or 310 MB on a computer with a graphics chip) and reads the book a few minutes at a
+          time. You can start listening as soon as the first few minutes are ready. At the end you get one M4B file with
+          chapters, or a ZIP of MP3s.
+        </p>
+        <h2>Why it takes a while</h2>
+        <p>
+          Your own computer does the speaking. On a laptop with a graphics chip, Chrome and Edge make a 10-hour book in about two
+          hours. Without one, the same book can take a day. Before you start, we time your computer and tell you how long your
+          book will take.
+        </p>
+        <p>
+          You don’t have to finish in one go. Close the tab, pick the same file later, and it carries on from the last part that
+          was done.
+        </p>
+      </div>
+      <div>
+        <h2>Good to know</h2>
+        <ul>
+          <li>The voice speaks English only. A book in another language will sound wrong.</li>
+          <li>Scanned PDFs can’t be read yet. They’re pictures of pages, not text.</li>
+          <li>Books locked with DRM can’t be read.</li>
+          <li>Tables, pictures and equations are left out.</li>
+          <li>The voice guesses at unusual names and made-up words, and sometimes guesses wrong.</li>
+        </ul>
+      </div>
+    </div>
+
+    <AdSlot slot="pageEnd" />
+  </div>
+</Base>
+
+<style>
+  .hero { display: grid; gap: var(--space-6); padding-block: 40px 28px; }
+  h1 { margin: 0 0 14px; font: 700 2.125rem/1.1 var(--font-read); letter-spacing: -0.01em; }
+  .tagline { margin: 0; font-size: var(--step-1); line-height: 1.4; color: var(--ink-muted); }
+
+  .mini-page {
+    display: none; margin: 0; padding: 18px 18px 14px; transform: rotate(1.5deg);
+    background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-l); box-shadow: var(--shadow-page);
+    font: 400 0.75rem/1.5 var(--font-read); color: var(--ink);
+  }
+  .mini-page p { margin: 0 0 9px; }
+  .mini-page .chapter { font-weight: 700; font-size: 0.8125rem; }
+  .mini-page .mark-label { margin-left: 6px; padding: 0 4px; font-size: 0.6875rem; }
+  .small-caps { font-variant: small-caps; }
+
+  .explain { display: grid; gap: var(--space-2) var(--space-7); padding-block: var(--space-2) var(--space-7); }
+  .explain :global(h2) { margin: var(--space-5) 0 var(--space-2); font: 700 var(--step-2)/1.3 var(--font-read); }
+  .explain :global(p) { margin: 0 0 var(--space-2); max-width: 38rem; }
+  .explain ul { margin: 0; padding-left: 1.1em; }
+  .explain li { margin-bottom: 6px; }
+
+  @media (min-width: 480px) {
+    h1 { font-size: 2.5rem; }
+  }
+  @media (min-width: 760px) {
+    .hero { grid-template-columns: minmax(0, 1fr) 15rem; align-items: center; padding-block: 56px 36px; }
+    h1 { font-size: var(--step-5); }
+    .mini-page { display: block; }
+    .explain { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  }
+  @media (max-width: 479px) {
+    .explain { padding-bottom: var(--space-6); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mini-page { transform: none; }
+  }
+</style>

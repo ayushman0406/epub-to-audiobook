@@ -1,0 +1,6 @@
+/*
+  Content-Security-Policy: connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://*.gstatic.com https://*.googleadservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+/workers/*
+  Content-Security-Policy: connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co

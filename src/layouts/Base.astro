@@ -1,0 +1,38 @@
+---
+import '../styles/global.css';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import Seo from '../components/Seo.astro';
+import { ADSENSE } from '../config';
+import { adsenseClient } from '../lib/site/ads';
+
+interface Props {
+  title: string;
+  description: string;
+  /** The page's address, for its canonical URL. Leave out for pages search engines shouldn't list. */
+  path?: string;
+}
+
+const { title, description, path } = Astro.props;
+const client = adsenseClient(ADSENSE);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <Seo title={title} description={description} path={path} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {client && <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`} crossorigin="anonymous" />}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to the main content</a>
+    <SiteHeader />
+    <main id="main">
+      <slot />
+    </main>
+    <SiteFooter />
+  </body>
+</html>

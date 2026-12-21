@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found" description="There’s no page at this address.">
+  <div class="wrap">
+    <h1>Page not found</h1>
+    <p>There’s no page at this address. It may have moved, or the link may have a typo in it.</p>
+    <p><a href="/">Turn an EPUB or PDF into an audiobook</a></p>
+  </div>
+</Base>
+
+<style>
+  .wrap { padding-block: var(--space-8); }
+  h1 { margin: 0 0 var(--space-4); font-size: var(--step-4); line-height: 1.15; }
+  p { max-width: 38rem; }
+</style>

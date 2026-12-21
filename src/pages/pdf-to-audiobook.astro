@@ -1,0 +1,19 @@
+---
+import ConverterPage from '../components/ConverterPage.astro';
+---
+
+<ConverterPage
+  title="Convert a PDF to an audiobook"
+  description="Turn a text PDF into an M4B audiobook with chapters. Running headers, page numbers and footnotes are left out. Runs in your browser; nothing is uploaded."
+  h1="PDF to audiobook"
+  defaultFormat="m4b"
+>
+  <h2>PDFs, cleaned up before they’re read</h2>
+  <p>
+    A PDF is made for printing, so it carries things nobody wants read aloud: the book’s title at the top of every page, page
+    numbers, footnotes, words split across two lines. The reader leaves those out and joins paragraphs that run on to the next
+    page. Before you start, “What will be read” shows the opening with everything it left out struck through, so you can check
+    it got your PDF right.
+  </p>
+  <p>It needs a PDF with real text in it. You can tell by trying to select a sentence: if you can’t, the PDF is scanned pages.</p>
+</ConverterPage>

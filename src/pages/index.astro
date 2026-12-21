@@ -1,14 +1,10 @@
 ---
-import { SITE_NAME } from '../config';
+import ConverterPage from '../components/ConverterPage.astro';
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{SITE_NAME}</title>
-  </head>
-  <body>
-    <h1>Turn an EPUB or PDF into an audiobook</h1>
-  </body>
-</html>
+<ConverterPage
+  title="Free EPUB and PDF audiobook maker"
+  description="Turn an EPUB or a text PDF into an audiobook with chapters. The Kokoro voice runs in your browser, so your book is never uploaded. Free."
+  h1="Turn an EPUB or PDF into an audiobook"
+  defaultFormat="m4b"
+/>

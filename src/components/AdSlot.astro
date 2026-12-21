@@ -1,0 +1,30 @@
+---
+import { ADSENSE } from '../config';
+import { type AdSlotName, adUnit } from '../lib/site/ads';
+
+interface Props {
+  slot: AdSlotName;
+}
+
+// Nothing at all until AdSense is set up: an empty frame would only push the page down.
+const unit = adUnit(ADSENSE, Astro.props.slot);
+---
+
+{
+  unit && (
+    <aside class="ad" aria-label="Advertisement">
+      <p class="ad-label" aria-hidden="true">Advertisement</p>
+      <div class="ad-box" style="min-height: 280px">
+        <ins class="adsbygoogle" style="display: block" data-ad-client={unit.client} data-ad-slot={unit.slotId} data-ad-format="auto" data-full-width-responsive="true" />
+      </div>
+      <script is:inline>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </aside>
+  )
+}
+
+<style>
+  .ad { margin-block: var(--space-6); }
+  .ad-label { margin: 0 0 6px; font-size: var(--step--2); color: var(--ink-muted); }
+  /* The height is reserved inline as well, so that it holds before this sheet arrives. */
+  .ad-box { min-height: 280px; background: var(--sunken); border-radius: var(--radius-m); }
+</style>
