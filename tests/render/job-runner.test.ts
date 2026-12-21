@@ -92,7 +92,7 @@ class FakeEnv implements RunnerEnv {
     return lock;
   };
 
-  async lockJob(jobId: string) {
+  async lockJob(jobId: string): Promise<{ jobId: string; released: boolean; release(): void | Promise<void> } | null> {
     if (!this.lockFree) return null;
     const lock = { jobId, released: false, release: () => void (lock.released = true) };
     this.jobLocks.push(lock);
@@ -378,5 +378,109 @@ describe('JobRunner', () => {
     expect(env.jobLocks).toHaveLength(1);
     expect(backend.rendered).toEqual([0, 1, 2, 3, 4]);
     expect(runner.state).toBe('done');
+  });
+});
+
+describe('JobRunner.stop', () => {
+  it('makes no more parts once the part being made is saved, and lets go of the book, the screen and the page', async () => {
+    const { runner, backend, env, done } = setup();
+    let heldWhileMaking: boolean[] = [];
+    backend.onRender = (index) => {
+      if (index !== 1) return;
+      runner.stop();
+      heldWhileMaking = env.jobLocks.map((lock) => !lock.released);
+    };
+    await runner.start();
+    expect(heldWhileMaking).toEqual([true]);
+    expect(backend.rendered).toEqual([0, 1]);
+    expect([...done.keys()]).toEqual([0, 1]);
+    expect(env.jobLocks.map((lock) => lock.released)).toEqual([true]);
+    expect(env.wakeLocks.map((lock) => lock.released)).toEqual([true]);
+    expect(env.watching).toBe(0);
+  });
+
+  it("doesn't make the part again or call it a failure when the page stops the worker under it", async () => {
+    const { runner, backend, env, done, states } = setup();
+    backend.onRender = (index) => {
+      if (index !== 1) return;
+      runner.stop();
+      throw new RenderFailure('The worker was stopped.');
+    };
+    await runner.start();
+    expect(backend.rendered).toEqual([0, 1]);
+    expect([...done.keys()]).toEqual([0]);
+    expect(states.map(([state]) => state)).not.toContain('failed');
+    expect(env.jobLocks.map((lock) => lock.released)).toEqual([true]);
+  });
+
+  it('lets go of a paused book at once, and stays stopped', async () => {
+    const { runner, backend, env, states } = setup();
+    backend.onRender = (index) => index === 1 && runner.pause();
+    await runner.start();
+    expect(env.jobLocks.map((lock) => lock.released)).toEqual([false]);
+    runner.stop();
+    expect(env.jobLocks.map((lock) => lock.released)).toEqual([true]);
+    expect(env.watching).toBe(0);
+    const statesBefore = states.length;
+    runner.resume();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(backend.rendered).toEqual([0, 1]);
+    expect(states.slice(statesBefore)).toEqual([]);
+    expect(env.wakeLocks).toHaveLength(1);
+  });
+
+  it('lets go of the book when stopped while waiting for it, and makes nothing', async () => {
+    const { job, backend, env } = setup();
+    let grant!: () => void;
+    env.lockJob = (jobId) => new Promise((resolve) => {
+      grant = () => {
+        const lock = { jobId, released: false, release: () => void (lock.released = true) };
+        env.jobLocks.push(lock);
+        resolve(lock);
+      };
+    });
+    const states: RunnerState[] = [];
+    const runner = new JobRunner(job, new Map(), backend, env, { onState: (state) => states.push(state), onPartDone() {} });
+    const started = runner.start();
+    let stopped = false;
+    const stopping = runner.stop().then(() => (stopped = true));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(stopped).toBe(false);
+    grant();
+    await started;
+    await stopping;
+    expect(states).toEqual([]);
+    expect(env.wakeLocks).toEqual([]);
+    expect(backend.rendered).toEqual([]);
+    expect(env.jobLocks.map((lock) => lock.released)).toEqual([true]);
+    expect(env.watching).toBe(0);
+  });
+
+  it('resolves once the book is free for the next holder', async () => {
+    const { runner, backend, env } = setup();
+    let free!: () => void;
+    const freed = new Promise<void>((resolve) => (free = resolve));
+    const lockJob = env.lockJob.bind(env);
+    env.lockJob = async (jobId) => {
+      const lock = await lockJob(jobId);
+      return lock && { ...lock, release: () => (lock.release(), freed) };
+    };
+    backend.onRender = (index) => index === 1 && runner.pause();
+    await runner.start();
+    let stopped = false;
+    const stopping = runner.stop().then(() => (stopped = true));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(stopped).toBe(false);
+    free();
+    await stopping;
+    expect(stopped).toBe(true);
+  });
+
+  it('never starts once stopped', async () => {
+    const { runner, backend, env } = setup();
+    runner.stop();
+    await runner.start();
+    expect(backend.rendered).toEqual([]);
+    expect(env.jobLocks).toEqual([]);
   });
 });

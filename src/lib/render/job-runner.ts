@@ -17,7 +17,8 @@ export interface RunnerEnv {
   /** Gives a function that stops the calls. */
   onVisibilityChange(callback: () => void): () => void;
   wakeLock?: () => Promise<{ release(): Promise<void> }>;
-  lockJob(jobId: string): Promise<{ release(): void } | null>;
+  /** `release` may resolve once the job is free for the next holder. */
+  lockJob(jobId: string): Promise<{ release(): void | Promise<void> } | null>;
 }
 
 export type RunnerState = 'idle' | 'running' | 'pausing' | 'paused' | 'waiting-visible' | 'storage-full' | 'locked-elsewhere' | 'failed' | 'done';
@@ -46,6 +47,11 @@ export class JobRunner {
   #wakeLock?: Promise<{ release(): Promise<void> } | undefined>;
   #stopWatching = () => {};
   #totals = NOTHING_YET;
+  #stopped = false;
+  #running = false;
+  #acquiring = false;
+  #gone?: Promise<void>;
+  #markGone = () => {};
 
   constructor(
     private readonly job: JobRecord,
@@ -72,35 +78,61 @@ export class JobRunner {
 
   /** Goes on after a pause, a failure or a full disk. */
   resume() {
+    if (this.#stopped) return;
     if (this.#state === 'pausing') this.#set('running');
     else if (this.#state === 'paused' || this.#state === 'failed' || this.#state === 'storage-full') void this.#run();
   }
 
+  /**
+   * Stops for good, as when the visitor starts over: makes no more parts, and lets go of the job once the part being made
+   * has ended. To end that part at once, the page stops the worker; the runner then neither makes it again nor fails.
+   */
+  stop(): Promise<void> {
+    if (!this.#gone) {
+      this.#stopped = true;
+      this.#gone = new Promise((resolve) => (this.#markGone = resolve));
+      if (!this.#running && !this.#acquiring) this.#letGo();
+    }
+    return this.#gone;
+  }
+
   async #start() {
+    if (this.#stopped) return;
+    this.#acquiring = true;
     const lock = await this.env.lockJob(this.job.jobId);
+    this.#acquiring = false;
+    this.#jobLock = lock ?? undefined;
+    if (this.#stopped) return this.#letGo();
     if (!lock) return this.#set('locked-elsewhere', LOCKED_ELSEWHERE);
-    this.#jobLock = lock;
     this.#stopWatching = this.env.onVisibilityChange(() => this.#visibilityChanged());
     return this.#run();
   }
 
   async #run() {
+    this.#running = true;
     this.#set('running');
     this.#keepAwake();
     const { state, message } = await this.#makeParts();
+    this.#running = false;
     this.#letSleep();
-    if (state === 'done') {
-      this.#stopWatching();
-      this.#jobLock?.release();
-    }
+    if (state === 'done' || this.#stopped) this.#letGo();
     this.#set(state, message);
+  }
+
+  /** Lets go of the job and stops watching the page. `stop()` resolves once the job is free for the next holder. */
+  #letGo() {
+    this.#stopWatching();
+    this.#stopWatching = () => {};
+    const lock = this.#jobLock;
+    this.#jobLock = undefined;
+    void Promise.resolve(lock?.release()).then(this.#markGone);
   }
 
   async #makeParts(): Promise<Stop> {
     for (;;) {
       const part = this.job.parts.find(({ index }) => !this.done.has(index));
       if (!part) return { state: 'done' };
-      if (this.#state === 'pausing') return { state: 'paused' };
+      if (this.#state === 'pausing' || this.#stopped) return { state: 'paused' };
       // Phones stop pages they can't see, so stop between parts instead of in the middle of one.
       if (this.env.isPhone && this.env.isHidden()) return { state: 'waiting-visible' };
       const stop = await this.#make(part);
@@ -115,6 +147,7 @@ export class JobRunner {
       try {
         meta = await this.backend.render(part);
       } catch (error) {
+        if (this.#stopped) return { state: 'paused' };
         // Trying again won't make space.
         if (error instanceof RenderFailure && error.quota) return { state: 'storage-full', message: STORAGE_FULL };
         if (tries === 2) return { state: 'failed', message: failedAt(part.index) };

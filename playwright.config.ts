@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'e2e',
+  // Writes the books the page tests choose: a DRM EPUB, a scanned PDF, a French EPUB and a PDF with a JPEG 2000 cover.
+  globalSetup: './e2e/global-setup.ts',
   use: { baseURL: 'http://localhost:4321' },
   projects: [
     {

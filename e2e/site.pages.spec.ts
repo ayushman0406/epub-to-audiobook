@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { ADSENSE } from '../src/config';
+import { blockModel } from './no-model';
 
 /** The same default as astro.config.mjs. */
 const SITE = process.env.SITE_URL ?? 'https://epub-pdf-to-audiobook.pages.dev';
@@ -141,15 +142,21 @@ test('the built _headers give the pages and the worker their policies, and no CO
 });
 
 test.describe('the drop zone', () => {
+  test.beforeEach(async ({ page }) => {
+    await blockModel(page);
+  });
+
   test('is reached with Tab, and Enter opens the file chooser for EPUBs and PDFs', async ({ page }) => {
     await page.goto('/');
     await converterReady(page);
+    // Playwright turns on catching file choosers without waiting for it, so a busy machine can show the chooser first.
+    // Asking before the Tab presses gives it time.
+    const chooser = page.waitForEvent('filechooser');
     const button = page.getByRole('button', { name: 'Choose a file' });
     for (let presses = 0; presses < 20 && !(await button.evaluate((element) => element === document.activeElement)); presses++) {
       await page.keyboard.press('Tab');
     }
     await expect(button).toBeFocused();
-    const chooser = page.waitForEvent('filechooser');
     await page.keyboard.press('Enter');
     const fileChooser = await chooser;
     expect(fileChooser.isMultiple()).toBe(false);
@@ -181,6 +188,6 @@ test.describe('the drop zone', () => {
     const sample = page.waitForResponse('**/sample/five-fables.pdf');
     await page.getByRole('button', { name: 'Try a sample' }).click();
     expect((await sample).status()).toBe(200);
-    await expect(page.getByRole('status')).toContainText('five-fables.pdf');
+    await expect(page.getByLabel('Title')).toHaveValue('Five Fables from Aesop');
   });
 });
