@@ -1,6 +1,6 @@
 # Putting the site online
 
-These are the steps that need your accounts, your money or your name. Nothing in this repository has been deployed, published or pushed.
+These are the steps that need your accounts, your money or your name. The site isn't online yet.
 
 ## 1. Create the Cloudflare Pages project
 
