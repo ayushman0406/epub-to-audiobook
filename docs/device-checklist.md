@@ -13,6 +13,9 @@ The automated tests run Chromium on a Mac, with the 8-bit voice on WASM. Everyth
 - [ ] Drop a book anywhere on the page in Safari and in Firefox: the page fades behind "Drop it to open it", and the book opens. Dropped while an audiobook is being made, the file does nothing, and the browser doesn't open it either.
 - [ ] Play each of the nine samples on the front page and on Voices. The yellow mark is on the sentence being spoken.
 - [ ] On a phone and on an upright tablet, "Make audiobook" stays at the foot of the screen while a book's chapters scroll, and nothing hides behind it or behind the browser's own bar.
+- [ ] Leave a page open past 5 PM and past 8 PM, in Safari and in Firefox, once with an audiobook being made. It fades to the next theme, with its picture, and the work carries on.
+- [ ] In each theme on a phone, the browser's own bar matches the page, and nothing flashes in another theme while a page loads.
+- [ ] In Safari and in Firefox, the network list shows the pictures of one theme only.
 - [ ] Only the keyboard, with VoiceOver on a Mac and with NVDA on Windows: open the sample, make the book and download it. Progress, finished parts and errors are read out.
 
 ## Players

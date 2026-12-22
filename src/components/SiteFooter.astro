@@ -1,6 +1,7 @@
 ---
 import { SITE_NAME } from '../config';
 import BrandMark from './BrandMark.astro';
+import ThemePicker from './ThemePicker.astro';
 
 /** The edge of the two pages, meeting in the fold: the curve scripts/pictures/scene.js draws, lower. */
 const EDGE =
@@ -52,6 +53,7 @@ const GROUPS = [
       <div class="brand">
         <a class="wordmark" href="/"><BrandMark />{SITE_NAME}</a>
         <p>Free to use. The voice runs in your browser.</p>
+        <ThemePicker />
       </div>
       {
         GROUPS.map(({ label, links }) => (

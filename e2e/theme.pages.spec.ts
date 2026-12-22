@@ -122,3 +122,84 @@ for (const [colorScheme, theme] of [['light', 'day'], ['dark', 'night']] as cons
     await context.close();
   });
 }
+
+test.describe('a page that is left open', () => {
+  test('turns to sunset at five and to night at eight', async ({ page }) => {
+    await page.clock.install({ time: at('16:59') });
+    await page.goto('/');
+    await expectTheme(page, 'day');
+    await page.clock.fastForward('01:00');
+    await expectTheme(page, 'sunset');
+    await page.clock.fastForward('03:00:00');
+    await expectTheme(page, 'night');
+  });
+
+  test('is right as soon as it’s looked at again', async ({ page }) => {
+    await page.clock.setFixedTime(at('16:59'));
+    await page.goto('/faq');
+    await expectTheme(page, 'day', 'strip');
+    await page.clock.setFixedTime(at('21:00'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expectTheme(page, 'night', 'strip');
+  });
+
+  test('keeps the book that’s open in it as it is', async ({ page }) => {
+    await page.clock.install({ time: at('16:59') });
+    await page.goto('/');
+    await page.locator('astro-island:not([ssr])').waitFor({ state: 'attached' });
+    await page.getByRole('button', { name: 'Try a sample' }).click();
+    await page.getByLabel('Title').fill('Fables for the evening');
+    await page.getByRole('checkbox', { name: /The Fox and the Grapes/ }).uncheck();
+    await expect.poll(() => pictures(page)).toEqual([expect.stringContaining('strip-day-')]);
+    await page.getByLabel('Title').focus();
+    await page.clock.fastForward('01:00');
+    await expectTheme(page, 'sunset', 'strip');
+    await expect(page.getByLabel('Title')).toHaveValue('Fables for the evening');
+    await expect(page.getByLabel('Title')).toBeFocused();
+    await expect(page.getByRole('checkbox', { name: /The Fox and the Grapes/ })).not.toBeChecked();
+  });
+
+  for (const [reducedMotion, fades] of [['no-preference', 1], ['reduce', 0]] as const) {
+    test(`fades ${fades ? 'once' : 'not at all for people who ask for less motion'}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.addInitScript(() => {
+        const start = Document.prototype.startViewTransition;
+        const count = Object.assign(window, { fades: 0 });
+        Document.prototype.startViewTransition = function (...all) { count.fades++; return start.apply(this, all); };
+      });
+      await page.clock.setFixedTime(at('16:59'));
+      await page.goto('/');
+      await page.clock.setFixedTime(at('17:00'));
+      for (let i = 0; i < 3; i++) await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await expectTheme(page, 'sunset');
+      expect(await page.evaluate(() => (window as unknown as { fades: number }).fades)).toBe(fades);
+    });
+  }
+
+  test('has its picture there when it changes', async ({ page }) => {
+    await page.route(/-sunset-/, async (route) => {
+      await new Promise((done) => { setTimeout(done, 400); });
+      await route.continue();
+    });
+    await page.clock.setFixedTime(at('16:59'));
+    await page.goto('/');
+    await page.evaluate(() => new MutationObserver(() => {
+      const images = [...document.querySelectorAll<HTMLImageElement>('.picture .sunset img')];
+      Object.assign(window, { there: images.map(({ complete, naturalWidth }) => complete && naturalWidth > 0) });
+    }).observe(document.documentElement, { attributeFilter: ['data-theme'] }));
+    await page.clock.setFixedTime(at('17:00'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expectTheme(page, 'sunset');
+    expect(await page.evaluate(() => (window as unknown as { there: boolean[] }).there)).toEqual([true, true]);
+  });
+
+  test('changes without its picture when that doesn’t come', async ({ page }) => {
+    await page.route(/-night-/, () => {});
+    await page.clock.setFixedTime(at('19:59'));
+    await page.goto('/');
+    await page.clock.setFixedTime(at('20:00'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night', { timeout: 3_000 });
+    await expect(page.locator('body')).toHaveCSS('background-color', PAPER.night);
+  });
+});

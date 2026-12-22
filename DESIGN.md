@@ -20,7 +20,7 @@ The type is Literata with Atkinson Hyperlegible. There is one strong blue, the b
 - Yellow means "here": the sentence being spoken, the heading a link led to, the text you selected.
 - What the PDF reader leaves out is struck through in blue, with what it was beside it ("running header", "page number").
 - Ads sit in plainly labelled frames outside the tool and the player, and reserve their height so nothing moves.
-- Motion only answers an action, such as the picture drawing back when a book is opened. It stops under `prefers-reduced-motion`.
+- Motion only answers an action, such as the picture drawing back when a book is opened. The one thing that moves by itself is the light: a page left open fades into the next theme. Nothing moves under `prefers-reduced-motion`.
 
 ## The pictures
 
@@ -49,6 +49,8 @@ The site follows the day. The clock of the visitor's own device picks the theme,
 | Night | 20:00 | Navy pages, pale text, light blue buttons, the moon in the fold |
 
 `src/lib/site/theme.ts` has the hours. A script in the `<head>` (`ThemeHead.astro`) puts the theme on `<html>` as `data-theme` before anything is painted, and `global.css` has a block of colours for each. All three pictures are in the page, but only the one that shows is downloaded. Without JavaScript the device's light or dark setting decides between day and night.
+
+A page that's left open looks at the clock every minute, and whenever its tab comes to the front (`ThemePicker.astro`). It fetches the new picture first and then fades over 0.6 s, so everything changes at once.
 
 ## Colour
 

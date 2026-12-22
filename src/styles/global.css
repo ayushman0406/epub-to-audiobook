@@ -66,6 +66,9 @@
   }
 }
 
+/* One theme fading into the next (ThemePicker.astro). */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.6s; }
+
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { display: flex; flex-direction: column; min-height: 100vh; margin: 0; background: var(--paper); color: var(--ink); font: 400 var(--step-0)/1.6 var(--font-ui); }

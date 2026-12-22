@@ -1,0 +1,40 @@
+---
+// Keeps the theme right while a page is open. ThemeHead.astro has put the first one on <html>.
+---
+
+<script>
+  import { isTheme, SKY, type Theme, THEME_KEY, themeAt } from '../lib/site/theme';
+
+  const root = document.documentElement;
+  /** The theme this page has, or is about to have. */
+  let next = root.dataset.theme as Theme;
+
+  function wanted(): Theme {
+    const picked = localStorage.getItem(THEME_KEY);
+    return isTheme(picked) ? picked : themeAt(new Date().getHours());
+  }
+
+  function show() {
+    root.dataset.theme = next;
+    for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = SKY[next];
+  }
+
+  async function follow() {
+    const theme = wanted();
+    if (theme === next) return;
+    next = theme;
+    // The picture first, so that the page changes in one go. A slow connection holds it up for a second at most.
+    const images = [...document.querySelectorAll<HTMLImageElement>(`.picture .${theme} img`)];
+    for (const image of images) image.loading = 'eager';
+    await Promise.race([Promise.allSettled(images.map((image) => image.decode())), new Promise((done) => { setTimeout(done, 1000); })]);
+    // By now another theme may have been picked, or this one again.
+    if (theme !== next || theme === root.dataset.theme) return;
+    if (document.hidden || !('startViewTransition' in document) || matchMedia('(prefers-reduced-motion: reduce)').matches) show();
+    else document.startViewTransition(show).ready.catch(() => {});
+  }
+
+  // A look at the clock every minute, rather than one long timer, stays right when the computer sleeps or the clock is set.
+  setInterval(follow, 60_000);
+  document.addEventListener('visibilitychange', follow);
+  addEventListener('pageshow', follow);
+</script>
