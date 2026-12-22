@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { shortLength } from '../../lib/converter/wording';
+  import { estimateAudioSeconds } from '../../lib/plan/estimate';
   import type { Converter } from './state.svelte';
 
   let { converter }: { converter: Converter } = $props();
@@ -11,9 +13,10 @@
   <p class="hint">Front and back matter start unticked.</p>
   <div class="chapter-list">
     {#each converter.book?.chapters ?? [] as chapter, i (i)}
-      <label class="chapter-row" class:matter={chapter.matter}>
+      <label class="chapter-row">
         <input type="checkbox" bind:checked={converter.ticked[i]} />
-        {chapter.title}
+        <span class="chapter-name">{chapter.title}</span>
+        <span class="chapter-length">{shortLength(estimateAudioSeconds(converter.stats[i]?.words ?? 0, converter.speed))}</span>
       </label>
     {/each}
   </div>

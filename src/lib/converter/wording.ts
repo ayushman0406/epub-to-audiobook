@@ -1,6 +1,7 @@
 import type { DropReason } from '../book/types';
 import { formatDuration, LONG_BOOK } from '../plan/estimate';
 import type { JobSettings } from '../plan/job';
+import type { PlayerState } from '../player/part-player';
 import { VOICES } from '../tts/voices';
 
 export const LANGUAGE_WARNING = "This book says it's in another language. The voice only speaks English, so it may sound wrong.";
@@ -31,6 +32,9 @@ export function formatBytes(bytes: number): string {
 /** "about 1 h 10 min", or "under a minute". */
 export const about = (seconds: number) => (seconds < 60 ? 'under a minute' : `about ${formatDuration(seconds)}`);
 
+/** "12 min", "1 h 10 min" or "< 1 min", to stand beside a chapter. */
+export const shortLength = (seconds: number) => (seconds < 60 ? '< 1 min' : formatDuration(seconds));
+
 /** "About 1 h 55 min on this computer." */
 export function onThisComputer(seconds: number): string {
   const time = about(seconds);
@@ -41,6 +45,15 @@ export function onThisComputer(seconds: number): string {
 export function makingStatus(done: number, total: number, secondsLeft?: number): string {
   const part = `Part ${Math.min(done + 1, total)} of ${total}`;
   return secondsLeft === undefined ? part : `${part} · ${about(secondsLeft)} left`;
+}
+
+/** The line under the chapter in Listen now, with `made` parts in a row from the first. "Part 3. Parts 1 to 4 are ready." */
+export function listeningStatus(state: PlayerState, part: number, made: number, total: number): string {
+  if (made === 0) return 'You can listen once the first part is made.';
+  if (state === 'waiting') return `Waiting for part ${part + 1} to be made.`;
+  if (made === 1 && total > 1) return 'Part 1 is ready.';
+  const ready = made === total ? 'All parts are ready.' : `Parts 1 to ${made} are ready.`;
+  return state === 'idle' ? ready : `Part ${part + 1}. ${ready}`;
 }
 
 /** A speed as the Speed menu shows it: "0.9", "1.0", "1.25". */

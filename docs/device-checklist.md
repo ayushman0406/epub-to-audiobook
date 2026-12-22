@@ -10,6 +10,9 @@ The automated tests run Chromium on a Mac, with the 8-bit voice on WASM. Everyth
 - [ ] On a laptop with a graphics chip the browser can use (WebGPU), the first part is ready to hear within about a minute of pressing Make audiobook, once the voice has downloaded.
 - [ ] On a computer without WebGPU, a full-length novel's estimate runs over 12 hours and the page suggests Chrome or Edge on a computer with a graphics chip.
 - [ ] Hear it plays the voice's recorded sample before the voice has downloaded, and a passage of the book after.
+- [ ] Drop a book anywhere on the page in Safari and in Firefox: the page fades behind "Drop it to open it", and the book opens. Dropped while an audiobook is being made, the file does nothing, and the browser doesn't open it either.
+- [ ] Play each of the nine samples on the front page and on Voices. The yellow mark is on the sentence being spoken.
+- [ ] On a phone and on an upright tablet, "Make audiobook" stays at the foot of the screen while a book's chapters scroll, and nothing hides behind it or behind the browser's own bar.
 - [ ] Only the keyboard, with VoiceOver on a Mac and with NVDA on Windows: open the sample, make the book and download it. Progress, finished parts and errors are read out.
 
 ## Players

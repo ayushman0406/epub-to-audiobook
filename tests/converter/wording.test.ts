@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { about, DROP_LABELS, formatBytes, isLongBook, isOtherLanguage, makingStatus, onThisComputer, settingsLine } from '../../src/lib/converter/wording';
+import { about, DROP_LABELS, formatBytes, isLongBook, isOtherLanguage, listeningStatus, makingStatus, onThisComputer, settingsLine, shortLength } from '../../src/lib/converter/wording';
 
 describe('formatBytes', () => {
   it('gives megabytes, or gigabytes past a thousand', () => {
@@ -16,9 +16,31 @@ describe('makingStatus', () => {
   });
 });
 
+describe('listeningStatus', () => {
+  it('says what can be heard before anything plays', () => {
+    expect(listeningStatus('idle', 0, 0, 9)).toBe('You can listen once the first part is made.');
+    expect(listeningStatus('idle', 0, 1, 9)).toBe('Part 1 is ready.');
+    expect(listeningStatus('idle', 0, 4, 9)).toBe('Parts 1 to 4 are ready.');
+    expect(listeningStatus('idle', 0, 9, 9)).toBe('All parts are ready.');
+  });
+
+  it('names the part that is playing, unless it is the only one', () => {
+    expect(listeningStatus('playing', 2, 4, 9)).toBe('Part 3. Parts 1 to 4 are ready.');
+    expect(listeningStatus('paused', 8, 9, 9)).toBe('Part 9. All parts are ready.');
+    expect(listeningStatus('playing', 0, 1, 9)).toBe('Part 1 is ready.');
+    expect(listeningStatus('waiting', 4, 4, 9)).toBe('Waiting for part 5 to be made.');
+  });
+});
+
 describe('about', () => {
   it('rounds to minutes, and says so below one', () => {
     expect([30, 59, 60, 4_200].map(about)).toEqual(['under a minute', 'under a minute', 'about 1 min', 'about 1 h 10 min']);
+  });
+});
+
+describe('shortLength', () => {
+  it('fits beside a chapter: minutes, hours, or "< 1 min"', () => {
+    expect([0, 59, 60, 742, 4_200, 7_200].map(shortLength)).toEqual(['< 1 min', '< 1 min', '1 min', '12 min', '1 h 10 min', '2 h']);
   });
 });
 

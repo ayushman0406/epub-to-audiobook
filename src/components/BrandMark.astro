@@ -1,0 +1,13 @@
+---
+interface Props {
+  size?: number;
+}
+
+const { size = 34 } = Astro.props;
+---
+
+{/* The site's mark: an open book with the sun in its fold. public/favicon.svg is the same on a blue ground. */}
+<svg width={size} height={size * 0.75} viewBox="0 0 32 24" aria-hidden="true">
+  <circle cx="16" cy="9" r="6.2" fill="#FFC845" />
+  <path d="M2 11.6C6.6 7.6 12.6 8.4 16 14.6c3.4-6.2 9.4-7 14-3v9c-4.6-3.4-10.6-2.8-14 3-3.4-5.8-9.4-6.4-14-3z" fill="#fff" />
+</svg>

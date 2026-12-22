@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { AudioFormat } from '../../lib/plan/job';
+  import { VOICES } from '../../lib/tts/voices';
   import BookPreview from './BookPreview.svelte';
   import Notice from './Notice.svelte';
   import Progress from './Progress.svelte';
@@ -16,31 +17,43 @@
 
   onMount(() => {
     void converter.init();
-    return () => converter.dispose();
+    // The voices beside the headline: the one picked there is the one to start with.
+    const pick = (id: string | undefined) => (converter.voice = VOICES.find((voice) => voice.id === id)?.id ?? converter.voice);
+    const picked = (event: Event) => pick((event as CustomEvent<string>).detail);
+    pick(document.querySelector<HTMLInputElement>('voice-demo :checked')?.value);
+    document.addEventListener('voicepicked', picked);
+    return () => {
+      document.removeEventListener('voicepicked', picked);
+      converter.dispose();
+    };
   });
 
   let input: HTMLInputElement | undefined = $state();
-  let zone: HTMLElement | undefined = $state();
   let dragging = $state(false);
+  let leaving: ReturnType<typeof setTimeout> | undefined;
 
   const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
+  const takesFiles = $derived(converter.phase === 'choose' || converter.phase === 'preview');
 
+  /** A file can be dropped anywhere on the page. One that isn't wanted now is stopped too: the browser would open it and the work would be lost. */
   function dragOver(event: DragEvent) {
     if (!hasFiles(event)) return;
     event.preventDefault();
-    event.dataTransfer!.dropEffect = 'copy';
-    dragging = true;
+    clearTimeout(leaving);
+    event.dataTransfer!.dropEffect = takesFiles ? 'copy' : 'none';
+    dragging = takesFiles;
   }
 
   function dragLeave(event: DragEvent) {
-    if (!zone?.contains(event.relatedTarget as Node | null)) dragging = false;
+    // Null once the file has left the window. Older Safaris leave it out every time (WebKit bug 66547), so this waits for a sign that the file is still here.
+    if (!event.relatedTarget) leaving = setTimeout(() => (dragging = false), 100);
   }
 
   function drop(event: DragEvent) {
     if (!hasFiles(event)) return;
     event.preventDefault();
     dragging = false;
-    void converter.choose(event.dataTransfer?.files[0]);
+    if (takesFiles) void converter.choose(event.dataTransfer?.files[0]);
   }
 
   function chosen() {
@@ -50,179 +63,195 @@
   }
 </script>
 
-<div class="converter" data-format={defaultFormat}>
-  {#if converter.persistent === false}
-    <Notice kind="warning">{MESSAGES.privateWindow}</Notice>
-  {/if}
+<svelte:window ondragenter={dragOver} ondragover={dragOver} ondragleave={dragLeave} ondrop={drop} />
 
-  {#if converter.phase === 'choose' || converter.phase === 'reading'}
-    <div class="dropzone" class:dragging role="group" aria-label="Choose a book" bind:this={zone}
-      ondragenter={dragOver} ondragover={dragOver} ondragleave={dragLeave} ondrop={drop}>
-      <svg class="dz-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h4" />
-      </svg>
-      <div>
-        <p class="dz-title">Drop an EPUB or PDF here</p>
-        <p class="dz-help">Or choose one. It's read right here in your browser and never uploaded.</p>
-        <div class="actions">
-          <button class="btn btn-primary" type="button" onclick={() => input?.click()}>Choose a file</button>
-          <button class="btn btn-secondary" type="button" onclick={() => converter.trySample()}>Try a sample</button>
-        </div>
+<div class="converter" data-format={defaultFormat}>
+  <div class="stage">
+    {#if converter.persistent === false}
+      <Notice kind="warning">{MESSAGES.privateWindow}</Notice>
+    {/if}
+
+    {#if converter.phase === 'choose' || converter.phase === 'reading'}
+      <div class="dropzone" class:dragging role="group" aria-label="Choose a book">
+        <button class="btn btn-primary btn-large" type="button" onclick={() => input?.click()}>Choose a file</button>
+        <p class="dz-help">EPUB or PDF. <span class="dz-drop">You can also drop it anywhere on this page.</span></p>
+        <p class="dz-sample">No file to hand? <button class="btn-text" type="button" onclick={() => converter.trySample()}>Try a sample</button></p>
         <input bind:this={input} type="file" accept={ACCEPT} hidden onchange={chosen} />
         <p class="dz-status" role="status">{converter.dropStatus}</p>
       </div>
-    </div>
-    {#if converter.readError}
-      <Notice kind="alert" focus>{converter.readError}</Notice>
+      {#if converter.readError}
+        <Notice kind="alert" focus>{converter.readError}</Notice>
+      {/if}
+    {:else if converter.phase === 'preview'}
+      <BookPreview {converter} />
+    {:else}
+      <Progress {converter} />
     {/if}
-  {:else if converter.phase === 'preview'}
-    <BookPreview {converter} />
-  {:else}
-    <Progress {converter} />
-  {/if}
+  </div>
 
   <SavedBooks {converter} />
+
+  {#if dragging}
+    <div class="drop-here" aria-hidden="true"><p>Drop it to open it</p></div>
+  {/if}
 </div>
 
 <style>
-  .converter { padding-block: 0 var(--space-6); }
+  /* Its parts lie in the page's own two columns (ConverterPage.astro). */
+  .converter { display: contents; }
 
-  /* The pieces inside, from the design mockup. */
   .converter :global {
-    .dropzone {
-      display: flex; gap: 20px; align-items: flex-start;
-      padding: 40px; background: var(--surface); border: 2px dashed var(--control); border-radius: var(--radius-l);
-    }
-    .dropzone.dragging { border-style: solid; border-color: var(--primary); background: var(--tint); }
-    .dz-icon { flex: none; color: var(--primary); }
-    .dz-title { margin: 0 0 var(--space-1); font: 600 var(--step-1)/1.4 var(--font-ui); }
-    .dz-help { margin: 0 0 20px; color: var(--ink-muted); }
-    .dz-status { margin: var(--space-3) 0 0; }
+    .stage { min-width: 0; }
+    .stage:has(.book-view, .making), .saved { grid-column: 1 / -1; }
+
+    .dz-help { margin: 14px 0 0; color: var(--ink-muted); }
+    .dz-sample { margin: 2px 0 0; }
+    @media (hover: none) { .dz-drop { display: none; } }
+    .dz-status { margin: var(--space-3) 0 0; font-weight: 600; }
     .dz-status:empty { margin: 0; }
+    .drop-here {
+      position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none;
+      background: color-mix(in srgb, var(--paper) 82%, transparent);
+    }
+    .drop-here::before { content: ''; position: absolute; inset: 16px; border: 3px dashed var(--primary); border-radius: var(--radius-l); }
+    .drop-here p { margin: 0; padding: 20px 40px 22px; font: 600 var(--step-3)/1.2 var(--font-read); color: var(--on-primary); background: var(--primary); border-radius: var(--radius-pill); }
 
     .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+    .actions:not(:has(*)) { display: none; }
     .hint { margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: var(--step--1); }
     .notice-body { flex: 1; min-width: 0; }
     .notice-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: 10px; }
 
-    /* The preview */
-    .view-top { display: flex; justify-content: flex-end; margin-bottom: var(--space-2); }
-    .field label { display: block; margin-bottom: 6px; font-size: var(--step--1); font-weight: 600; }
+    /* Fields */
+    .field label { display: block; margin-bottom: 4px; font-size: var(--step--1); color: var(--ink-muted); }
     .input, .select {
-      width: 100%; min-height: 44px; padding: 8px 12px;
-      background-color: var(--surface); color: var(--ink); border: 1.5px solid var(--control); border-radius: var(--radius-m);
-      font: 400 var(--step-0)/1.3 var(--font-ui);
+      width: 100%; min-height: 44px; color: var(--ink); background-color: var(--surface);
+      border: 1.5px solid var(--control); border-radius: var(--radius-m); font: 400 var(--step-0)/1.3 var(--font-ui);
     }
-    .input-title { font: 700 var(--step-2)/1.25 var(--font-read); }
+    .input { padding: 8px 12px; }
+    .input-title { font: 600 var(--step-2)/1.25 var(--font-read); letter-spacing: -0.01em; }
     .select {
-      appearance: none; padding-right: 40px;
+      appearance: none; padding: 8px 38px 8px 14px; border-radius: var(--radius-pill); text-overflow: ellipsis; cursor: pointer;
       background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
-      background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%; background-size: 6px 6px; background-repeat: no-repeat;
+      background-position: calc(100% - 21px) 55%, calc(100% - 15px) 55%; background-size: 6px 6px; background-repeat: no-repeat;
     }
-    .book-head { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; align-items: start; }
-    .book-meta { display: grid; gap: var(--space-3); max-width: 36rem; }
-    .book-facts { margin: 2px 0 0; color: var(--ink-muted); }
+
+    /* The book just opened, on both pages */
+    .view-top { display: flex; margin: 0 0 var(--space-4) -14px; }
+    .book-head { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .book-meta { display: grid; gap: var(--space-3); }
+    .book-facts { margin: 0; color: var(--ink-muted); }
     .cover {
-      display: grid; align-content: center; justify-items: center; gap: 6px; aspect-ratio: 2 / 3; padding: var(--space-2);
-      background: #FFFFFF; color: #1C2127; border: 1px solid var(--rule); border-radius: var(--radius-s); box-shadow: var(--shadow-page);
-      font-family: var(--font-read); text-align: center; overflow: hidden;
+      display: grid; align-content: center; justify-items: center; gap: 8px; aspect-ratio: 2 / 3; padding: 10px; overflow: hidden;
+      background: #1F47B8; color: #fff; border-radius: var(--radius-s); box-shadow: var(--shadow-lift);
+      font-family: var(--font-read); text-align: center;
     }
-    .cover b { font-size: 0.6875rem; line-height: 1.2; letter-spacing: 0.04em; overflow-wrap: anywhere; }
-    .cover small { font-size: 0.5rem; line-height: 1.3; }
-    .cover-img {
-      display: block; width: 100%; height: auto;
-      border: 1px solid var(--rule); border-radius: var(--radius-s); box-shadow: var(--shadow-page);
-    }
-    .cover-sm { flex: none; width: 52px; padding: var(--space-1); }
-    .cover-sm b { font-size: 0.375rem; }
-    .book-body { display: grid; gap: var(--space-6); margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--rule); }
-    fieldset.chapters { min-width: 0; margin: 0; padding: 0; border: 0; }
-    .chapters legend, .read-head h3 { margin: 0 0 var(--space-1); padding: 0; font: 700 var(--step-2)/1.3 var(--font-read); }
-    .chapter-list { max-height: 22rem; overflow: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-m); }
-    .chapter-row {
-      display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: 6px 14px;
-      border-bottom: 1px solid var(--rule); cursor: pointer;
-    }
-    .chapter-row:last-child { border-bottom: 0; }
+    .cover b { font-size: 0.75rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+    .cover small { font-size: 0.625rem; line-height: 1.3; opacity: 0.9; }
+    .cover-img { display: block; width: 100%; height: auto; border-radius: var(--radius-s); box-shadow: var(--shadow-lift); }
+
+    fieldset.chapters { min-width: 0; margin: var(--space-6) 0 0; padding: 0; border: 0; }
+    .chapters legend, .read-head h3 { margin: 0; padding: 0; font: 600 var(--step-2)/1.3 var(--font-read); letter-spacing: -0.012em; }
+    .chapters .hint { margin-bottom: var(--space-2); }
+    .chapter-list { max-height: 27rem; margin-inline: -12px; overflow: auto; }
+    .chapter-row { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 8px 12px; border-radius: var(--radius-m); cursor: pointer; }
     .chapter-row:hover { background: var(--sunken); }
-    .chapter-row input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--primary); }
-    .chapter-row.matter { color: var(--ink-muted); }
-    .tick-all { display: flex; gap: var(--space-1); margin-top: 6px; }
-    .read-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-4); margin-bottom: var(--space-2); }
-    .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--step--1); font-weight: 600; cursor: pointer; }
+    .chapter-row:has(:focus-visible) { outline: 3px solid var(--primary); outline-offset: -3px; }
+    .chapter-row input:focus-visible { outline: 0; }
+    .chapter-row:not(:has(:checked)) { color: var(--ink-muted); }
+    .chapter-row input {
+      appearance: none; display: grid; place-items: center; flex: none; width: 20px; height: 20px; margin: 0; cursor: pointer;
+      background: var(--surface); border: 1.5px solid var(--control); border-radius: 5px;
+    }
+    .chapter-row input:checked { background: var(--primary); border-color: var(--primary); }
+    .chapter-row input:checked::before {
+      content: ''; width: 5px; height: 10px; margin-top: -3px; border: solid var(--on-primary); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+    }
+    .chapter-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .chapter-row:has(:checked) .chapter-name { font-weight: 600; }
+    .chapter-length { flex: none; color: var(--ink-muted); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+    .tick-all { display: flex; gap: var(--space-1); margin: 6px 0 0 -14px; }
+
+    .read { min-width: 0; }
+    .read-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-4); margin-bottom: var(--space-3); }
+    .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--step--1); cursor: pointer; }
     .switch input {
-      appearance: none; position: relative; flex: none; width: 40px; height: 24px; margin: 0;
+      appearance: none; position: relative; flex: none; width: 42px; height: 24px; margin: 0;
       border-radius: 12px; background: var(--control); cursor: pointer; transition: background-color 0.15s;
     }
     .switch input::before {
-      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
-      border-radius: 50%; background: var(--surface); transition: transform 0.15s;
+      content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+      border-radius: 50%; background: var(--surface); transition: transform 0.2s var(--ease-out);
     }
     .switch input:checked { background: var(--primary); }
-    .switch input:checked::before { transform: translateX(16px); }
-    .proof {
-      padding: var(--space-5) 28px 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-l);
-      box-shadow: var(--shadow-page); font: 400 var(--step-0)/1.65 var(--font-read); overflow-wrap: break-word;
+    .switch input:checked::before { transform: translateX(18px); }
+    .proof { font: 400 1.1875rem/1.72 var(--font-read); overflow-wrap: break-word; }
+    .proof p { margin: 0 0 1em; }
+    /* The lines as they stand in the PDF: one too long for the page goes on further in. */
+    .proof .raw, .proof .struck { font-size: 0.9375rem; line-height: 1.7; }
+    .proof .raw span { display: block; padding-left: 1.5em; text-indent: -1.5em; }
+    .proof .heading { font-weight: 600; font-size: 1.375rem; line-height: 1.35; }
+    .proof .hint { font: 400 var(--step-0)/1.6 var(--font-ui); }
+    .proof hr { margin: 0 0 1em; border: 0; border-top: 1px dashed var(--control); }
+
+    /* The settings and the button that starts it, in reach wherever the page is scrolled to */
+    .dock {
+      position: sticky; bottom: 16px; z-index: 1; display: grid; gap: 10px var(--space-5); margin-top: var(--space-6); padding: 16px 20px 14px;
+      /* The second shadow is a strip of paper under the bar, so the text behind it doesn't show in the gap. */
+      background: var(--surface); border-radius: var(--radius-l); box-shadow: var(--shadow-lift), 0 40px var(--paper);
     }
-    .proof p { margin: 0 0 14px; }
-    .proof .heading { font-weight: 700; }
-    .proof .hint { font-family: var(--font-ui); }
-    .proof hr { margin: 0 0 14px; border: 0; border-top: 1px dashed var(--rule); }
-    .settings { display: grid; gap: var(--space-4) var(--space-5); margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--rule); }
-    .voice-row { display: flex; gap: var(--space-2); align-items: center; }
-    .voice-row .select { flex: 1; min-width: 0; }
-    .preview-note { min-height: 1.5em; margin: var(--space-2) 0 0; }
-    .go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-5); margin-top: 20px; }
-    .estimate-box p:last-child { margin-bottom: 0; }
-    .estimate { margin: 0; font-size: var(--step-1); }
-    .estimate + .hint { margin-top: var(--space-1); }
-    .estimate-note { margin: 0; color: var(--ink-muted); }
+    .settings { display: grid; gap: var(--space-3) var(--space-4); }
+    .field-top { display: flex; justify-content: space-between; gap: var(--space-3); }
+    .voice-row { display: flex; flex-wrap: wrap; gap: 0 var(--space-1); align-items: center; }
+    /* As wide as the longest voice. Where that leaves no room for the button, on the smallest phones, it goes under it. */
+    .voice-row .select { flex: 1 1 14.75rem; min-width: 0; }
+    .voice-row .btn { padding-inline: 12px; }
+    .preview-note { margin: 0; color: var(--ink-muted); font-size: var(--step--1); }
+    .go .btn { white-space: nowrap; }
+    .go .notice { margin: 0; }
+    .estimate-box { font-variant-numeric: tabular-nums; }
+    .estimate-box:not(:has(*)) { display: none; }
+    .estimate-box p { margin: 0; }
+    .estimate { font-weight: 600; }
+    .estimate-note { color: var(--ink-muted); }
 
     /* Making the audiobook */
-    .making-head { display: flex; gap: var(--space-4); align-items: center; margin-bottom: 28px; }
-    .making-head .cover-img { width: 52px; }
-    .making-title { margin: 0; font: 700 var(--step-3)/1.2 var(--font-read); }
-    .making-by { margin: 2px 0 0; color: var(--ink-muted); }
-    .making h3 { margin: 0 0 var(--space-1); font: 700 var(--step-2)/1.3 var(--font-read); }
-    .ticks { display: grid; grid-template-columns: repeat(var(--parts), minmax(0, 1fr)); gap: 1px; height: 12px; margin-block: 14px 10px; }
+    .making { padding-top: var(--space-5); }
+    .making h2, .making h3 { font-family: var(--font-read); font-weight: 600; letter-spacing: -0.012em; }
+    .making-head { display: flex; gap: var(--space-5); align-items: flex-end; margin-bottom: var(--space-6); }
+    .cover-sm { flex: none; width: 96px; }
+    .making-title { margin: 0; font-size: var(--step-4); line-height: 1.14; overflow-wrap: anywhere; }
+    .making-by { margin: var(--space-2) 0 0; color: var(--ink-muted); }
+    .making h3 { margin: 0 0 var(--space-3); font-size: var(--step-2); line-height: 1.3; }
+    .ticks {
+      display: grid; grid-template-columns: repeat(var(--parts), minmax(0, 1fr)); gap: 2px; height: 14px; margin-block: 4px 12px;
+      overflow: hidden; border-radius: 7px;
+    }
     .ticks.dense { gap: 0; }
-    .ticks i { display: block; background: var(--sunken); }
-    .ticks i:first-child { border-radius: var(--radius-s) 0 0 var(--radius-s); }
-    .ticks i:last-child { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+    .ticks i { display: block; background: var(--tint); transition: background-color 0.4s; }
     .ticks i.done { background: var(--primary); }
-    .ticks i.now { background: var(--primary); opacity: 0.4; }
-    .making .status { margin: 0 0 var(--space-4); font-size: var(--step-1); }
-    .making .actions { margin-top: var(--space-4); }
+    .ticks i.now { background: color-mix(in srgb, var(--primary) 45%, var(--tint)); }
+    .making .status { margin: 0 0 var(--space-4); font-size: 1.125rem; font-variant-numeric: tabular-nums; }
     .making .hint:empty { display: none; }
-    .player { margin-top: var(--space-6); }
-    .player h3 { margin-bottom: var(--space-3); }
-    .player-bar {
-      display: flex; align-items: center; gap: var(--space-4); padding: 14px 18px;
-      background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-l); box-shadow: var(--shadow-page);
-    }
-    .play {
-      display: grid; place-items: center; flex: none; width: 48px; height: 48px;
-      border: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); cursor: pointer;
-    }
-    .play:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ready { margin: 0 0 var(--space-4); }
+    .player-bar { display: flex; align-items: center; gap: 20px; }
+    .player .play { width: 72px; height: 72px; }
     .now { flex: 1; min-width: 0; }
-    .now-ch { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--step-0)/1.35 var(--font-read); }
-    .now-part { margin: 0; color: var(--ink-muted); font-size: var(--step--1); }
-    .time { margin: 0; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-    .start-over { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); margin: var(--space-5) 0 0; color: var(--ink-muted); font-size: var(--step--1); }
-    .start-over .btn { padding-inline: 0; }
+    .now-ch { margin: 0; font: 600 var(--step-1)/1.35 var(--font-read); overflow-wrap: anywhere; }
+    .now-part, .time { margin: 0; color: var(--ink-muted); }
+    .time { font-variant-numeric: tabular-nums; }
+    .start-over { margin: var(--space-6) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--rule); color: var(--ink-muted); }
 
     /* Saved books */
-    .saved { margin-top: var(--space-7); padding-top: 28px; border-top: 1px solid var(--rule); }
-    .saved h2 { margin: 0 0 var(--space-1); font: 700 var(--step-2)/1.3 var(--font-read); }
-    .saved-list { margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-m); }
+    .saved { margin-top: var(--space-5); padding-top: var(--space-6); border-top: 1px solid var(--rule); }
+    .saved h2 { margin: 0; font-size: var(--step-2); line-height: 1.3; }
+    .saved-list { margin: 0; padding: 0; list-style: none; }
     .saved-row {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4);
-      padding: var(--space-3) 14px; border-bottom: 1px solid var(--rule);
+      padding-block: 14px; border-top: 1px solid var(--rule);
     }
-    .saved-row:last-child { border-bottom: 0; }
-    .saved-info { min-width: 0; }
-    .saved-title { margin: 0; font: 700 var(--step-0)/1.35 var(--font-read); overflow-wrap: anywhere; }
+    .saved-info { flex: 1 1 18rem; min-width: 0; }
+    .saved-title { margin: 0; font: 600 1.125rem/1.35 var(--font-read); overflow-wrap: anywhere; }
     .saved-facts { margin: 0; color: var(--ink-muted); font-size: var(--step--1); }
     .saved-actions { display: flex; gap: var(--space-2); }
   }
@@ -230,24 +259,97 @@
   @media (min-width: 760px) {
     .converter :global {
       .book-head { grid-template-columns: 112px minmax(0, 1fr); gap: var(--space-5); }
-      .book-body { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-      .settings { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.5fr); align-items: end; }
+      .cover-sm { width: 120px; }
+    }
+  }
+  @media (min-width: 900px) and (max-width: 1199px) {
+    .converter :global {
+      .book-head { grid-template-columns: 88px minmax(0, 1fr); gap: 20px; }
+      .input-title { font-size: var(--step-1); }
+    }
+  }
+  @media (max-width: 899px) {
+    .converter :global {
+      .read, .making-page + * { margin-top: var(--space-7); }
+    }
+  }
+  @media (max-width: 759px) {
+    .converter :global {
+      .proof { font-size: 1.125rem; }
+      .making-title { font-size: var(--step-3); }
+      .making-head { align-items: center; gap: var(--space-4); }
+      .cover-sm { width: 76px; }
     }
   }
 
+  /* The bar: all in one row, then the settings above the button, then only the button, while the settings scroll with the page. */
+  @media (min-width: 1100px) {
+    .converter :global {
+      .dock { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+      .go { display: contents; }
+      .estimate-box { grid-column: 1 / -1; justify-self: end; text-align: right; }
+      .go .notice { grid-column: 1 / -1; }
+    }
+  }
+  @media (min-width: 860px) {
+    .converter :global {
+      /* As the longest voice, speed and format need, so none is cut short. */
+      .settings { grid-template-columns: minmax(0, 3.9fr) minmax(0, 1fr) minmax(0, 3.27fr); }
+      .voice-row { flex-wrap: nowrap; }
+    }
+  }
+  @media (max-width: 859px) {
+    .converter :global {
+      .dock { display: contents; }
+      .settings { margin-top: var(--space-6); }
+      .go {
+        position: sticky; bottom: 0; z-index: 1; display: grid; gap: var(--space-2); margin: var(--space-5) calc(-1 * var(--side)) 0;
+        padding: 12px var(--side) max(12px, env(safe-area-inset-bottom)); background: var(--paper); box-shadow: 0 -1px 0 var(--rule);
+      }
+    }
+  }
+  @media (min-width: 600px) and (max-width: 859px) {
+    .converter :global(.settings) { grid-template-columns: minmax(0, 28rem) 8rem; }
+  }
+  @media (min-width: 600px) and (max-width: 1099px) {
+    .converter :global {
+      .go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px var(--space-5); }
+      .go .notice { flex: 1 0 100%; }
+    }
+  }
+  @media (min-width: 600px) {
+    .converter :global {
+      .go .notice-body { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); }
+      .go .notice-actions { flex: none; margin: -6px 0; }
+    }
+  }
   @media (max-width: 479px) {
     .converter :global {
-      .dropzone { flex-direction: column; gap: var(--space-3); padding: var(--space-5); }
       .book-head { grid-template-columns: 72px minmax(0, 1fr); gap: var(--space-4); }
       .input-title { font-size: var(--step-1); }
-      .proof { padding-inline: var(--space-4); }
-      .player-bar { padding-inline: var(--space-3); gap: var(--space-3); }
     }
   }
-
+  @media (max-height: 520px) {
+    .converter :global(:is(.dock, .go)) { position: static; }
+  }
+  /* What has the focus stays clear of the bar. The bar's own controls count as higher up than they are, or the page would move to clear them too. */
+  @media (min-height: 521px) {
+    :global(html:has(.book-view)) { scroll-padding-block: 1rem 13rem; }
+    :global(html:has(.go .notice)) { scroll-padding-block-end: 16rem; }
+    .converter :global(.go .btn) { scroll-margin-block: 16rem -16rem; }
+  }
+  @media (min-height: 521px) and (min-width: 860px) {
+    .converter :global(.settings :is(.select, .btn)) { scroll-margin-block: 16rem -16rem; }
+  }
+  @media (forced-colors: active) {
+    .converter :global {
+      .chapter-row input, .switch input { appearance: auto; }
+      .chapter-row input::before, .switch input::before { display: none; }
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .converter :global {
-      .switch input, .switch input::before { transition: none; }
+      .switch input, .switch input::before, .ticks i { transition: none; }
     }
   }
 </style>

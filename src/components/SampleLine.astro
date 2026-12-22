@@ -1,0 +1,31 @@
+---
+import { sentences } from '../lib/speech/split';
+import { sampleLine } from '../lib/tts/voices';
+
+interface Props {
+  /** The voice that introduces itself. */
+  name: string;
+}
+
+const { name } = Astro.props;
+const [first, ...rest] = sentences(sampleLine(name).replaceAll("'", '’'));
+// "Hello, I’m Heart." is the only sentence that changes with the voice.
+const [before = '', after = ''] = first!.split(name);
+---
+
+{/* What every sample says, set like a page of the book. The sentence being spoken is marked. */}
+<p class="sample-line">
+  <span class="sentence spoken">{before}<span class="name">{name}</span>{after}</span>{' '}
+  {rest.map((sentence) => <><span class="sentence">{sentence}</span>{' '}</>)}
+</p>
+
+<style>
+  .sample-line { margin: 0; font: 400 1.375rem/1.6 var(--font-read); letter-spacing: -0.005em; }
+  .sentence { transition: background-color 0.2s; }
+  @media (min-width: 900px) {
+    .sample-line { font-size: 1.625rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sentence { transition: none; }
+  }
+</style>

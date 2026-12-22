@@ -1,9 +1,11 @@
 ---
+import PlayButton from '../components/PlayButton.astro';
+import SampleLine from '../components/SampleLine.astro';
 import Content from '../layouts/Content.astro';
-import { DEFAULT_VOICE, VOICES, sampleLine } from '../lib/tts/voices';
+import starts from '../lib/tts/sample-starts.json';
+import { DEFAULT_VOICE, VOICES } from '../lib/tts/voices';
 
 const [first] = VOICES;
-const curly = (text: string) => text.replaceAll("'", '’');
 ---
 
 <Content
@@ -11,32 +13,60 @@ const curly = (text: string) => text.replaceAll("'", '’');
   h1="The voices"
   description="Hear all nine English voices before you make an audiobook: four women and five men, with American and British accents."
 >
-  <p>
-    There are nine English voices, six American and three British. They’re listed in the order Kokoro’s makers grade them, best
-    first. {first.name} is the one the converter starts with.
-  </p>
-  <p>
-    Each sample says the same line at speed 0.9, the speed the converter starts with: “{curly(sampleLine(first.name))}” Once
-    the voice has downloaded, the Hear it button on the converter reads a few lines of your own book instead.
-  </p>
+  <Fragment slot="left">
+    <p>
+      There are nine English voices, six American and three British. They’re listed in the order Kokoro’s makers grade them,
+      best first. Every sample says the same line at speed 0.9, the speed the converter starts with.
+    </p>
+    <SampleLine name={first.name} />
+  </Fragment>
 
-  <ul class="voices">
-    {
-      VOICES.map(({ id, name, accent, gender }) => (
-        <li>
-          <h2 id={id}>{name}</h2>
-          <p>{accent}, {gender}{id === DEFAULT_VOICE && ' · the default'}</p>
-          <audio controls preload="none" src={`/voices/${id}.mp3`} aria-label={`${name}’s sample`} />
-        </li>
-      ))
-    }
-  </ul>
+  <voice-list>
+    <ul>
+      {
+        VOICES.map(({ id, name, accent, gender }) => (
+          <li>
+            <PlayButton label={`Hear ${name}`} />
+            <div>
+              <h2 id={id}>{name}</h2>
+              <p>{accent}, {gender}{id === DEFAULT_VOICE && '. The converter starts with this one.'}</p>
+            </div>
+            {/* The browser's own player, for when the button can't work. */}
+            <audio controls preload="none" src={`/voices/${id}.mp3`} aria-label={`${name}’s sample`} data-name={name} data-starts={JSON.stringify(starts[id])} />
+          </li>
+        ))
+      }
+    </ul>
+  </voice-list>
+  <p>Once the voice has downloaded, the Hear it button on the converter reads a few lines of your own book instead.</p>
 </Content>
 
+<script>
+  import { SamplePlayer } from '../lib/site/sample-player';
+
+  class VoiceList extends HTMLElement {
+    connectedCallback() {
+      const line = document.querySelector<HTMLElement>('.sample-line')!;
+      const players = [...this.querySelectorAll('li')].map((row) => {
+        const audio = row.querySelector('audio')!;
+        return new SamplePlayer(audio, row.querySelector('button')!, line, { name: audio.dataset.name!, starts: JSON.parse(audio.dataset.starts!) });
+      });
+      for (const player of players) player.onplay = () => players.find(({ playing }) => playing)?.stop();
+    }
+  }
+  customElements.define('voice-list', VoiceList);
+</script>
+
 <style>
-  :global(.article) .voices { margin: var(--space-6) 0 0; padding: 0; list-style: none; }
-  .voices li { margin: 0; padding-block: var(--space-4); border-top: 1px solid var(--rule); }
-  .voices h2 { margin: 0; font-size: var(--step-2); }
-  .voices p { margin: 2px 0 var(--space-3); font: 400 var(--step--1)/1.5 var(--font-ui); color: var(--ink-muted); }
-  .voices audio { display: block; width: 100%; max-width: 26rem; }
+  voice-list { display: block; margin: -12px -12px var(--space-5); }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) 18px; margin: 0; padding: 11px 12px; border-radius: var(--radius-m); }
+  li:has(:global(.playing)) { background: var(--tint); }
+  li :global(.play) { width: 48px; height: 48px; }
+  li div { flex: 1; min-width: 0; }
+  h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+  p { margin: 0; color: var(--ink-muted); }
+  li p { font-size: var(--step--1); line-height: 1.45; }
+  audio { flex: 1 0 100%; }
+  voice-list:defined audio, voice-list:not(:defined) :global(.play) { display: none; }
 </style>

@@ -13,7 +13,9 @@ npm install
 npm run dev
 ```
 
-The site is then at http://localhost:4321. `npm run build` writes it to `dist/`. Both first copy ONNX Runtime's WebAssembly, the voice files and pdf.js's image decoders out of `node_modules` into `public/`, since the site serves them itself. The model comes from Hugging Face.
+The site is then at http://localhost:4321. `npm run build` writes it to `dist/`. Both first copy ONNX Runtime's WebAssembly, the voice files, pdf.js's image decoders and the fonts' licences out of `node_modules` into `public/`, since the site serves them itself. The model comes from Hugging Face.
+
+The look is described in [DESIGN.md](DESIGN.md). The pictures at the top of the pages are kept in the repo; `node scripts/make-pictures.mjs` draws them again after a change to their shapes.
 
 ## Tests
 

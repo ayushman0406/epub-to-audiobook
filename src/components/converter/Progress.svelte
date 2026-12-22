@@ -36,80 +36,84 @@
 </script>
 
 <div class="making">
-  <div class="making-head">
-    {#if converter.coverUrl}
-      <img class="cover-img cover-sm" src={converter.coverUrl} alt="" />
-    {:else}
-      <div class="cover cover-sm" aria-hidden="true"><b>{title}</b></div>
-    {/if}
-    <div>
-      <h2 class="making-title" tabindex="-1" bind:this={heading}>{title}</h2>
-      <p class="making-by">{author ? `${author}. ` : ''}{settingsLine(job.settings)}</p>
+  <div class="spread">
+    <div class="making-page">
+      <div class="making-head">
+        {#if converter.coverUrl}
+          <img class="cover-img cover-sm" src={converter.coverUrl} alt="" />
+        {:else}
+          <div class="cover cover-sm" aria-hidden="true"><b>{title}</b></div>
+        {/if}
+        <div>
+          <h2 class="making-title" tabindex="-1" bind:this={heading}>{title}</h2>
+          <p class="making-by">{author ? `${author}. ` : ''}{settingsLine(job.settings)}</p>
+        </div>
+      </div>
+
+      {#if converter.isDone}
+        <h3>Your audiobook is ready</h3>
+        <div class="actions">
+          <button class="btn btn-primary btn-large" type="button" disabled={converter.exporting} onclick={() => converter.download()}>
+            {job.settings.format === 'm4b' ? 'Download M4B' : 'Download MP3s (ZIP)'}
+          </button>
+        </div>
+        <p class="hint" aria-live="polite">{converter.exporting ? 'Putting the file together…' : ''}</p>
+      {:else}
+        <h3>Making your audiobook</h3>
+        <progress class="visually-hidden" aria-label="Parts made" max={total} value={made}>{made} of {total} parts made</progress>
+        <div class="ticks" class:dense={total > 90} style:--parts={total} aria-hidden="true">
+          {#each job.parts as part (part.index)}
+            <i class:done={converter.done.has(part.index)} class:now={part.index === current && state === 'running'}></i>
+          {/each}
+        </div>
+        <p class="status">{status}</p>
+
+        {#if converter.voiceError}
+          <Notice kind="alert">
+            {converter.voiceError}
+            {#snippet actions()}
+              <button class="btn btn-secondary" type="button" onclick={() => converter.retryVoice()}>Retry</button>
+            {/snippet}
+          </Notice>
+        {/if}
+        {#if converter.startError}
+          <Notice kind="alert">{converter.startError}</Notice>
+        {/if}
+        {#if state === 'failed' || state === 'storage-full'}
+          <Notice kind="alert">{converter.runnerMessage}</Notice>
+        {:else if state === 'locked-elsewhere'}
+          <Notice kind="warning">{converter.runnerMessage}</Notice>
+        {/if}
+        {#if converter.spaceWarning}
+          <Notice kind="warning">{converter.spaceWarning}</Notice>
+        {/if}
+
+        <div class="actions">
+          {#if state === 'running'}
+            <button class="btn btn-secondary" type="button" onclick={() => converter.pause()}>Pause</button>
+          {:else if state === 'pausing' || state === 'paused' || state === 'storage-full'}
+            <button class="btn btn-primary" type="button" onclick={() => converter.resume()}>Continue</button>
+          {:else if state === 'failed' || state === 'locked-elsewhere' || converter.startError}
+            <button class="btn btn-primary" type="button" onclick={() => converter.resume()}>Try again</button>
+          {/if}
+          {#if canSavePart}
+            <button class="btn btn-secondary" type="button" disabled={converter.exporting} onclick={() => converter.download()}>Download what's made so far</button>
+          {/if}
+        </div>
+        <Notice>{MESSAGES.keepOpen}</Notice>
+      {/if}
+
+      {#if converter.exportError}
+        <Notice kind="alert">{converter.exportError}</Notice>
+      {/if}
+      <p class="visually-hidden" aria-live="polite">{converter.announcement}</p>
     </div>
+
+    <ListenNow {converter} />
   </div>
 
-  {#if converter.isDone}
-    <h3>Your audiobook is ready</h3>
-    <div class="actions">
-      <button class="btn btn-primary btn-large" type="button" disabled={converter.exporting} onclick={() => converter.download()}>
-        {job.settings.format === 'm4b' ? 'Download M4B' : 'Download MP3s (ZIP)'}
-      </button>
-    </div>
-    <p class="hint" aria-live="polite">{converter.exporting ? 'Putting the file together…' : ''}</p>
-  {:else}
-    <h3>Making your audiobook</h3>
-    <progress class="visually-hidden" aria-label="Parts made" max={total} value={made}>{made} of {total} parts made</progress>
-    <div class="ticks" class:dense={total > 160} style:--parts={total} aria-hidden="true">
-      {#each job.parts as part (part.index)}
-        <i class:done={converter.done.has(part.index)} class:now={part.index === current && state === 'running'}></i>
-      {/each}
-    </div>
-    <p class="status">{status}</p>
-
-    {#if converter.voiceError}
-      <Notice kind="alert">
-        {converter.voiceError}
-        {#snippet actions()}
-          <button class="btn btn-secondary" type="button" onclick={() => converter.retryVoice()}>Retry</button>
-        {/snippet}
-      </Notice>
-    {/if}
-    {#if converter.startError}
-      <Notice kind="alert">{converter.startError}</Notice>
-    {/if}
-    {#if state === 'failed' || state === 'storage-full'}
-      <Notice kind="alert">{converter.runnerMessage}</Notice>
-    {:else if state === 'locked-elsewhere'}
-      <Notice kind="warning">{converter.runnerMessage}</Notice>
-    {/if}
-    {#if converter.spaceWarning}
-      <Notice kind="warning">{converter.spaceWarning}</Notice>
-    {/if}
-
-    <div class="actions">
-      {#if state === 'running'}
-        <button class="btn btn-secondary" type="button" onclick={() => converter.pause()}>Pause</button>
-      {:else if state === 'pausing' || state === 'paused' || state === 'storage-full'}
-        <button class="btn btn-primary" type="button" onclick={() => converter.resume()}>Continue</button>
-      {:else if state === 'failed' || state === 'locked-elsewhere' || converter.startError}
-        <button class="btn btn-primary" type="button" onclick={() => converter.resume()}>Try again</button>
-      {/if}
-      {#if canSavePart}
-        <button class="btn btn-secondary" type="button" disabled={converter.exporting} onclick={() => converter.download()}>Download what's made so far</button>
-      {/if}
-    </div>
-    <Notice>{MESSAGES.keepOpen}</Notice>
-  {/if}
-
-  {#if converter.exportError}
-    <Notice kind="alert">{converter.exportError}</Notice>
-  {/if}
-  <p class="visually-hidden" aria-live="polite">{converter.announcement}</p>
-
-  <ListenNow {converter} />
-
   <p class="start-over">
-    <button class="btn btn-quiet" type="button" onclick={() => converter.startOver()}>Start over</button>
-    <span>to change the chapters or the settings. This one stays in Saved books.</span>
+    <button class="btn-text" type="button" onclick={() => converter.startOver()}>Start over</button>
+    to change the chapters or the settings. This one stays in Saved books.
   </p>
 </div>

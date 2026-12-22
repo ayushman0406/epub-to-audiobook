@@ -1,5 +1,6 @@
 // Copies what the workers fetch from our own site out of node_modules: ONNX Runtime, the voices, and what pdf.js needs to
-// draw some covers. The model itself comes from Hugging Face. Runs before every build: node scripts/copy-runtime-assets.mjs [folder]
+// draw some covers, plus the licences of the fonts. The model itself comes from Hugging Face.
+// Runs before every build: node scripts/copy-runtime-assets.mjs [folder]
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,3 +18,8 @@ function copy(from, names, to) {
 copy('node_modules/@huggingface/transformers/dist', ['ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm'], 'ort');
 copy('node_modules/kokoro-js/voices', VOICES.map((voice) => `${voice}.bin`), 'kokoro/voices');
 copy('node_modules/pdfjs-dist/wasm', PDF_IMAGES, 'pdfjs');
+
+/** Astro copies the fonts themselves (fonts.config.mjs), without the licence that has to go with them. */
+const FONT_LICENCES = { 'OFL-Literata.txt': 'literata', 'OFL-Atkinson-Hyperlegible-Next.txt': 'atkinson-hyperlegible-next' };
+mkdirSync(join(outDir, 'fonts'), { recursive: true });
+for (const [name, font] of Object.entries(FONT_LICENCES)) copyFileSync(`node_modules/@fontsource-variable/${font}/LICENSE`, join(outDir, 'fonts', name));

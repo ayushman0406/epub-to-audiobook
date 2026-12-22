@@ -55,27 +55,29 @@
     </Notice>
   {/if}
 
-  <div class="book-head">
-    {#if converter.coverUrl}
-      <img class="cover-img" src={converter.coverUrl} alt="" />
-    {:else}
-      <div class="cover" aria-hidden="true"><b>{converter.title}</b>{#if converter.author}<small>{converter.author}</small>{/if}</div>
-    {/if}
-    <div class="book-meta">
-      <div class="field">
-        <label for="book-title">Title</label>
-        <input id="book-title" class="input input-title" bind:value={converter.title} />
+  <div class="spread">
+    <div class="book-page">
+      <div class="book-head">
+        {#if converter.coverUrl}
+          <img class="cover-img" src={converter.coverUrl} alt="" />
+        {:else}
+          <div class="cover" aria-hidden="true"><b>{converter.title}</b>{#if converter.author}<small>{converter.author}</small>{/if}</div>
+        {/if}
+        <div class="book-meta">
+          <div class="field">
+            <label for="book-title">Title</label>
+            <input id="book-title" class="input input-title" bind:value={converter.title} />
+          </div>
+          <div class="field">
+            <label for="book-author">Author</label>
+            <input id="book-author" class="input" bind:value={converter.author} />
+          </div>
+          <p class="book-facts">{converter.pages} {converter.pages === 1 ? 'page' : 'pages'} · {length}</p>
+        </div>
       </div>
-      <div class="field">
-        <label for="book-author">Author</label>
-        <input id="book-author" class="input" bind:value={converter.author} />
-      </div>
-      <p class="book-facts">{converter.pages} {converter.pages === 1 ? 'page' : 'pages'} · {length}</p>
+      <ChapterList {converter} />
     </div>
-  </div>
 
-  <div class="book-body">
-    <ChapterList {converter} />
     <section class="read" aria-labelledby="read-heading">
       <div class="read-head">
         <h3 id="read-heading">What will be read</h3>
@@ -91,7 +93,7 @@
               {#if run.dropped}
                 <p class="struck"><s>{run.lines[0]}</s><span class="mark-label">{DROP_LABELS[run.dropped]}<span class="visually-hidden">, left out</span></span></p>
               {:else}
-                <p>{#each run.lines as text, j (j)}{#if j > 0}<br />{/if}{text}{/each}</p>
+                <p class="raw">{#each run.lines as text, j (j)}<span>{text}</span>{' '}{/each}</p>
               {/if}
             {/each}
           {/each}
@@ -106,19 +108,19 @@
     </section>
   </div>
 
-  <Settings {converter} />
-
-  {#if converter.voiceError}
-    <Notice kind="alert">
-      {converter.voiceError}
-      {#snippet actions()}
-        <button class="btn btn-secondary" type="button" onclick={() => converter.retryVoice()}>Retry</button>
-      {/snippet}
-    </Notice>
-  {/if}
-
-  <div class="go">
-    <Estimate {converter} />
-    <button class="btn btn-primary btn-large" type="button" disabled={converter.tickedCount === 0} onclick={() => converter.make()}>Make audiobook</button>
+  <div class="dock">
+    <Settings {converter} />
+    <div class="go">
+      <button class="btn btn-primary btn-large" type="button" disabled={converter.tickedCount === 0} onclick={() => converter.make()}>Make audiobook</button>
+      <Estimate {converter} />
+      {#if converter.voiceError}
+        <Notice kind="alert">
+          {converter.voiceError}
+          {#snippet actions()}
+            <button class="btn btn-secondary" type="button" onclick={() => converter.retryVoice()}>Retry</button>
+          {/snippet}
+        </Notice>
+      {/if}
+    </div>
   </div>
 </div>

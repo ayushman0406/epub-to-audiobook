@@ -1,4 +1,12 @@
 ---
+import { SITE_NAME } from '../config';
+import BrandMark from './BrandMark.astro';
+
+/** The edge of the two pages, meeting in the fold: the curve scripts/pictures/scene.js draws, lower. */
+const EDGE =
+  'M0 23.9L160 19.9L320 16.3L440 14.0L540 12.4L620 11.4L690 11.1L750 11.4L800 12.7L840 14.7L874 17.6L902 21.2L924 25.0L942 29.0L954 32.2L960 34.0' +
+  'L966 32.2L978 29.0L996 25.0L1018 21.2L1046 17.6L1080 14.7L1120 12.7L1170 11.4L1230 11.1L1300 11.4L1380 12.4L1480 14.0L1600 16.3L1760 19.9L1920 23.9';
+
 const GROUPS = [
   {
     label: 'Converters',
@@ -33,8 +41,18 @@ const GROUPS = [
 ---
 
 <footer class="site-footer">
+  {/* The page ends in the curve it starts with in the picture, and the pages under it show their edges. */}
+  <svg class="page-end" viewBox="0 0 1920 48" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <path class="leaf leaf-2" d={`${EDGE}V0H0z`} transform="translate(0 10)" />
+    <path class="leaf leaf-1" d={`${EDGE}V0H0z`} transform="translate(0 5)" />
+    <path class="leaf" d={`${EDGE}V0H0z`} />
+  </svg>
   <div class="wrap">
     <div class="groups">
+      <div class="brand">
+        <a class="wordmark" href="/"><BrandMark />{SITE_NAME}</a>
+        <p>Free to use. The voice runs in your browser.</p>
+      </div>
       {
         GROUPS.map(({ label, links }) => (
           <nav aria-label={label}>
@@ -46,15 +64,30 @@ const GROUPS = [
         ))
       }
     </div>
-    <p>Free to use. The voice runs in your browser.</p>
   </div>
 </footer>
 
 <style>
-  .site-footer { margin-top: var(--space-8); padding-block: 28px 36px; border-top: 1px solid var(--rule); font-size: var(--step--1); color: var(--ink-muted); }
-  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-5) var(--space-6); margin-bottom: var(--space-5); }
-  h2 { margin: 0 0 var(--space-1); font: 600 var(--step--1)/1.4 var(--font-ui); color: var(--ink); }
+  .site-footer { margin-top: var(--space-8); padding-bottom: 40px; background: var(--desk); color: var(--on-desk-muted); font-size: var(--step--1); }
+  .page-end { display: block; width: 100%; height: 48px; }
+  .leaf { fill: var(--paper); }
+  .leaf-1 { fill: color-mix(in srgb, var(--paper) 62%, var(--desk)); }
+  .leaf-2 { fill: color-mix(in srgb, var(--paper) 34%, var(--desk)); }
+  .groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5) var(--space-6); padding-top: var(--space-5); }
+  .wordmark { display: inline-flex; align-items: center; gap: 10px; margin-bottom: var(--space-2); font: 600 1.125rem/1.2 var(--font-read); color: var(--on-desk); text-decoration: none; }
+  h2 { margin: 0 0 var(--space-1); font: 600 var(--step--1)/1.4 var(--font-ui); letter-spacing: 0; color: var(--on-desk); }
   ul { list-style: none; margin: 0; padding: 0; }
-  a { display: inline-block; padding-block: 6px; }
-  p { margin: 0; }
+  li a { display: inline-block; padding-block: 5px; color: inherit; text-decoration: none; }
+  li a:hover { color: var(--on-desk); text-decoration: underline; }
+  .site-footer :global(:focus-visible) { outline-color: var(--on-desk); border-radius: 4px; }
+  p { margin: 0; max-width: 17rem; }
+
+  @media (min-width: 480px) {
+    .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .brand { grid-column: 1 / -1; }
+  }
+  @media (min-width: 900px) {
+    .groups { grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)); padding-top: var(--space-6); }
+    .brand { grid-column: auto; }
+  }
 </style>

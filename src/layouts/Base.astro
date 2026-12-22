@@ -1,7 +1,9 @@
 ---
+import { Font } from 'astro:assets';
 import '../styles/global.css';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import SitePicture from '../components/SitePicture.astro';
 import Seo from '../components/Seo.astro';
 import { ADSENSE } from '../config';
 import { adsenseClient } from '../lib/site/ads';
@@ -11,9 +13,11 @@ interface Props {
   description: string;
   /** The page's address, for its canonical URL. Leave out for pages search engines shouldn't list. */
   path?: string;
+  /** The picture on top: the listener on the book for the converter pages, a slim strip for the others. */
+  scene?: 'book' | 'strip';
 }
 
-const { title, description, path } = Astro.props;
+const { title, description, path, scene = 'strip' } = Astro.props;
 const client = adsenseClient(ADSENSE);
 ---
 
@@ -23,16 +27,30 @@ const client = adsenseClient(ADSENSE);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#1B3C9C" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0A1130" media="(prefers-color-scheme: dark)" />
     <Seo title={title} description={description} path={path} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <Font cssVariable="--font-literata" preload />
+    <Font cssVariable="--font-atkinson" preload />
+    <Font cssVariable="--font-literata-ext" />
+    <Font cssVariable="--font-atkinson-ext" />
     {client && <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`} crossorigin="anonymous" />}
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to the main content</a>
-    <SiteHeader />
+    <div class="top">
+      <SitePicture scene={scene} />
+      <SiteHeader />
+    </div>
     <main id="main">
       <slot />
     </main>
     <SiteFooter />
   </body>
 </html>
+
+<style>
+  .top { position: relative; }
+  main { flex: 1; }
+</style>

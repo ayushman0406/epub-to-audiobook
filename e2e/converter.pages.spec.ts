@@ -29,7 +29,7 @@ async function trySample(page: Page) {
 test('reads the sample: title, author, chapters with the opening pages unticked, and what will be read', async ({ page }) => {
   await trySample(page);
   await expect(page.getByLabel('Author')).toHaveValue('Aesop');
-  await expect(page.getByRole('heading', { name: 'Your book' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Your book', exact: true })).toBeFocused();
   await expect(page.getByText(/^6 pages · about \d+ min of audio$/)).toBeVisible();
 
   const chapters = page.getByRole('group', { name: 'Chapters' }).getByRole('checkbox');

@@ -1,96 +1,115 @@
 # Design
 
-Direction: **proof marks**. The site reads a book aloud and, for PDFs, leaves out what a person reading aloud would skip: running headers, page numbers, footnotes. The design shows that edit the way an editor would, as blue-pencil strike-throughs with a small note in the margin. Everything else stays quiet: white paper, a sturdy book serif for reading, a humanist sans for controls, and one bottle-green for actions.
+Direction: **the page you're on is the open book**. A picture like a book print runs along the top of every page: a big sky, with the sun going down in the fold of an open book. The lower edge of the picture is the edge of the book's two pages, and the site goes on below it as those pages, in two columns with the shade of the fold between them. On the converter pages someone lies on the book with headphones on, and the birds in the sky spell "listen".
 
-UXKIN was not connected, so this direction comes from the spec, the subject and general practice, not from a comparison of real sites. The mockup is `docs/mockup/index.html`.
+The type is Literata with Atkinson Hyperlegible. There is one strong blue, the buttons are round, and the spoken sentence is marked in yellow. The picture and the page are one thing, the voices can be heard on the front page before anything is opened, and night has its own pictures.
 
 ## Principles
 
-- Serif for words you read: page headings, the book's own text, articles. Sans for the controls you use: buttons, labels, notices, navigation.
-- Proof marks are the one bold thing. They appear in "What will be read" and in the small page beside the home headline, nowhere else.
-- Left-aligned, one column for the tool. Panels are separated by space and rules, not stacked cards.
+- The book is the one bold thing. What lies on its pages stays quiet: space, the fold and thin rules, with no cards or boxes around sections.
+- A left page and a right page, each with one job. Below 900px the right page goes under the left one.
+
+  | Where | Left page | Right page |
+  |---|---|---|
+  | Converter, nothing opened | The headline and the file button | The voices |
+  | A book opened | The book and its chapters | What will be read |
+  | Making the audiobook | The book and its progress | The player |
+  | Pages to read | The title and the contents | The text |
+
+- Literata for words you read: headings, the book's own text, the first lines of an article. Atkinson Hyperlegible for everything you use, and for running text.
+- Yellow means "here": the sentence being spoken, the heading a link led to, the text you selected.
+- What the PDF reader leaves out is struck through in blue, with what it was beside it ("running header", "page number").
 - Ads sit in plainly labelled frames outside the tool and the player, and reserve their height so nothing moves.
-- Motion only answers an action (a file dragged over, a part finishing) and stops under `prefers-reduced-motion`.
+- Motion only answers an action, such as the picture drawing back when a book is opened. It stops under `prefers-reduced-motion`.
+
+## The pictures
+
+`scripts/make-pictures.mjs` draws them, from the shapes in `scripts/pictures/`, and saves them in `src/assets/pictures/`. The same input always gives the same picture. To change one, change the script and run it again.
+
+| Picture | Where | Files |
+|---|---|---|
+| Wide | Converter pages from 760px | day and night, 1920 and 3840px |
+| Phone | Converter pages below 760px | day and night, 960 and 2400px |
+| Strip, without the listener | Every other page, and the converter once a book is open | day and night, 1920 and 3840px |
+
+They are see-through below the edge of the pages, so the paper in the picture is the paper of the site. The print in them is the opening of two of Aesop's fables, and its margins are the margins of the columns below. A little of the sky's own blue lies behind the header, which keeps its white text at 4.5:1 or better (a test measures it at 26 widths, from 320 to 2560px).
+
+The footer starts with the same curve, with two more leaves showing under it.
 
 ## Colour
 
-Every text colour is at least 4.5:1 on every background it is used on, in both themes (measured: the lowest pair is 5.5:1). Control borders are at least 3:1 against their background.
+Every text colour is at least 4.5:1 on every background it is used on, in both themes (measured: the lowest pair is 6.2:1). Control borders are at least 3:1 (lowest: 3.6:1). Dark mode follows `prefers-color-scheme`.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--paper` | `#FBFBF9` | `#13171B` | Page background |
-| `--surface` | `#FFFFFF` | `#1A1F25` | The tool, the drop zone, the preview page, inputs |
-| `--sunken` | `#F0F2EF` | `#222830` | Ad frames, the progress track, list hover |
-| `--tint` | `#E5EFE9` | `#1E3229` | Drag-over, selected rows, finished-part ticks' background |
-| `--ink` | `#1C2127` | `#E6E8EB` | Body text and headings |
-| `--ink-muted` | `#4D5560` | `#ACB4BE` | Secondary text, struck-through lines, captions |
-| `--rule` | `#CDD2CC` | `#333A43` | Dividers (decorative only) |
-| `--control` | `#78808A` | `#6F7882` | Borders of inputs, selects, checkboxes, the drop zone |
-| `--primary` | `#1F5C46` | `#78C59C` | Primary buttons, links, progress fill, ticked boxes |
-| `--primary-hover` | `#174836` | `#93D4B1` | Hover and pressed state of the above |
-| `--on-primary` | `#FFFFFF` | `#0D241A` | Text and icons on `--primary` |
-| `--mark` | `#2E5BB0` | `#93B4F0` | Proof marks (strike line and margin label) and the focus ring |
-| `--warning-bg` / `--warning-ink` | `#FFF4D8` / `#6E4A00` | `#2A2312` / `#F0C870` | Warnings (long book, other language, low space) |
-| `--error-bg` / `--error-ink` | `#FCEAE8` / `#9E2A21` | `#2E1917` / `#F2A39A` | Refusals and failures |
-
-Success uses `--primary`. Dark mode follows `prefers-color-scheme`.
+| `--paper` | `#FBFAF7` | `#0E1530` | The pages of the book: the background of everything |
+| `--surface` | `#FFFFFF` | `#18214A` | Inputs, and the bar with the settings |
+| `--sunken` | `#F1F0EC` | `#141C40` | Notices, ad frames, a row under the pointer |
+| `--tint` | `#E8EDFB` | `#223070` | What is picked, buttons under the pointer, parts still to be made |
+| `--ink` | `#14192B` | `#ECEFFB` | Text and headings |
+| `--ink-muted` | `#4B5166` | `#AEB8DB` | Secondary text, struck-through lines |
+| `--rule` | `#E1E0DB` | `#2A3566` | Dividers (decorative only) |
+| `--control` | `#7C8499` | `#7883B4` | Borders of inputs, selects and checkboxes |
+| `--primary` | `#2149BE` | `#A9BEFF` | Buttons, links, progress, ticks, the focus ring |
+| `--primary-hover` | `#1A3A9A` | `#C5D3FF` | The same under the pointer |
+| `--on-primary` | `#FFFFFF` | `#0E1530` | Text and icons on `--primary` |
+| `--highlight` / `--on-highlight` | `#FCE38A` / `#14192B` | `#5B4A10` / `#FFF4CF` | "Here": see above |
+| `--sky` | `#1B3C9C` | `#0A1130` | Under the picture until it arrives, and behind the header |
+| `--desk` / `--on-desk` / `--on-desk-muted` | `#14245F` / `#FFFFFF` / `#C9D4F4` | `#080D22` / `#ECEFFB` / `#AEB8DB` | The footer |
+| `--warning-bg` / `--warning-ink` | `#FFF1CC` / `#674600` | `#33290C` / `#F5D27C` | Warnings (long book, other language, low space) |
+| `--error-bg` / `--error-ink` | `#FDE9E4` / `#A32A16` | `#3B1A1C` / `#FFB3A4` | Refusals and failures |
 
 ## Typography
 
-No web fonts and no font hosts: both stacks use fonts already on the visitor's system.
+Both typefaces are open and served from the site itself, so no font host learns who visits (`fonts.config.mjs`). Each comes as one variable file for ordinary English, which is preloaded, and a second for rarer letters, fetched only when a page needs one.
 
-- `--font-read`: `Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif`. Headings, the book text in the preview, articles. Weights 400 and 700.
-- `--font-ui`: `Seravek, 'Gill Sans Nova', Ubuntu, Calibri, 'DejaVu Sans', source-sans-pro, sans-serif`. Everything you click or that reports state. Weights 400 and 600 (600 falls back to bold where a family has no semibold).
+- `--font-read`: **Literata**, drawn for reading books on screens. 600 for headings, 400 for text.
+- `--font-ui`: **Atkinson Hyperlegible Next**, whose letters are hard to mix up. 400 and 600.
 
-| Token | Size | Line height | Use |
-|---|---|---|---|
-| `--step--2` | 0.8125rem (13px) | 1.4 | Ad label, proof-mark labels |
-| `--step--1` | 0.9375rem (15px) | 1.45 | Secondary text, field labels, footer |
-| `--step-0` | 1.0625rem (17px) | 1.55 sans, 1.65 serif | Body |
-| `--step-1` | 1.25rem (20px) | 1.4 | Tagline, estimate, drop-zone title |
-| `--step-2` | 1.5rem (24px) | 1.3 | h3, the book title field |
-| `--step-3` | 1.875rem (30px) | 1.2 | h2 |
-| `--step-4` | 2.375rem (38px) | 1.15 | h1 on content pages |
-| `--step-5` | 3rem (48px) | 1.08 | h1 on converter pages (2.125rem on phones) |
+| Token | Size | Use |
+|---|---|---|
+| `--step--2` | 0.8125rem (13px) | Ad label, labels of left-out lines |
+| `--step--1` | 0.9375rem (15px) | Field labels, hints, chapter lengths, footer |
+| `--step-0` | 1.0625rem (17px) | Body |
+| `--step-1` | 1.25rem (20px) | h3 on pages, the chapter in the player |
+| `--step-2` | 1.5rem (24px) | Headings in the tool, the book's title field |
+| `--step-3` | 1.875rem (30px) | h2 on converter pages |
+| `--step-4` | 2.25rem (36px) | The book's title while it's being made |
+| `--step-5` | 2.75rem (44px) | h1 (40px below 900px, 34px below 480px) |
 
-Article text runs 38rem wide, about 68 characters a line. Headings use sentence case.
+The sample line the voices speak is 26px, the book's text in the preview 19px. Headings use sentence case and balanced lines.
 
 ## Spacing and layout
 
 A 4-based scale: `--space-1` 4px, `--space-2` 8px, `--space-3` 12px, `--space-4` 16px, `--space-5` 24px, `--space-6` 32px, `--space-7` 48px, `--space-8` 64px, `--space-9` 96px.
 
-- Page content: 64rem wide at most, with 32px gutters (16px under 480px).
-- Sections: 64px apart on desktop, 48px on phones.
-- Touch targets: at least 44px tall.
+- `.wrap`: 69.5rem wide at most, with 32px at the sides (`--side`; 16px below 480px).
+- `.spread`: the two pages, equally wide, with a gutter of 7.5rem. `.fold` adds the shade between them.
+- A line of running text has about 55 characters.
+- On a touch screen, buttons, fields, rows and voices are at least 44px tall, and the links in the footer 34px.
 
 ## Shape and depth
 
-- `--radius-s` 3px: checkboxes, labels, part ticks.
-- `--radius-m` 6px: buttons, inputs, selects, notices, ad frames.
-- `--radius-l` 12px: the drop zone, the preview page, the player bar.
-- One shadow, `--shadow-page`: `0 1px 2px rgb(28 33 39 / 0.06), 0 8px 24px rgb(28 33 39 / 0.07)`, for the preview page and the player bar only. Dark mode drops it and relies on `--surface` against `--paper`.
-- Focus ring: `outline: 3px solid var(--mark); outline-offset: 2px` on `:focus-visible`, for every focusable element. Never removed.
+- `--radius-s` 4px: covers. `--radius-m` 10px: text fields, notices, rows. `--radius-l` 20px: the bar. `--radius-pill`: buttons, selects, voices.
+- One shadow, `--shadow-lift`: for what lies on the page, which is only the cover and the bar.
+- Focus: a 3px outline in `--primary`, 3px away, for every control. White in the header, light in the footer.
 
 ## Components
 
-- **Header**: the wordmark (a small open-book-and-sound glyph, then "EPUB/PDF to Audiobook" in the serif, 700) on the left; links PDF, EPUB, Voices, Guides on the right. On phones the links wrap under the wordmark.
-- **Drop zone**: `--surface`, a 2px dashed `--control` border, `--radius-l`, 40px padding (24px on phones). A file icon, "Drop an EPUB or PDF here" at `--step-1` 600, one line of muted help, then the file button and "Try a sample". While a file is dragged over it: solid `--primary` border, `--tint` background.
-- **File button and other buttons**: 44px tall, `--radius-m`, sans 600 at `--step-0`.
-  - Primary: `--primary` fill, `--on-primary` text; hover `--primary-hover`. One per view: "Choose a file", then "Make audiobook", then "Download M4B".
-  - Secondary: `--surface` fill, 1.5px `--primary` border and text. "Try a sample", Pause, Continue.
-  - Quiet: no border, `--primary` text, underline on hover. "▶ Hear it", "Tick all".
-  - Disabled: 45% opacity, `cursor: not-allowed`, and the reason in text nearby ("Tick at least one chapter").
-- **Chapter checklist**: a `fieldset` whose legend is the "Chapters" heading. Rows 44px tall with a 20px checkbox (`--radius-s`, 1.5px `--control` border; ticked: `--primary` fill and a white tick). Unticked front and back matter show in `--ink-muted`. The list scrolls inside a 22rem box when long.
-- **Select**: native `select` with `appearance: none`, `--surface` fill, 1.5px `--control` border, `--radius-m`, a chevron drawn in CSS, 44px tall, with a visible label above it.
-- **Text field** (title, author): the same box as the select; the title field uses the serif at `--step-2`.
-- **Proof page** ("What will be read"): a `--surface` sheet with `--shadow-page` and `--radius-l`, the book's text in the serif. A left-out line is `--ink-muted`, struck through with a 2px `--mark` line, followed by its label in `--mark` at `--step--2` ("running header", "page number", "footnote"). A switch above it, "Show what was left out", turns the struck lines on and off.
-- **Progress bar with part ticks**: a 12px track of equal cells, one per part, 1px apart, `--radius-s` at the ends. Finished cells `--primary`, the part being made `--primary` at 40% opacity, waiting cells `--sunken`. A real `<progress>` carries the value for screen readers; the cells are `aria-hidden`. Under it, "Part 9 of 194 · about 1 h 50 min left".
-- **Player bar**: `--surface`, `--radius-l`, `--shadow-page`. A 48px round play/pause button in `--primary`, then the chapter title (serif) and the part being played (sans, muted), then the elapsed time.
-- **Notice**: `--sunken` background, a 4px left border in `--ink-muted`, an icon and one or two sentences. **Warning**: the warning colours with a 4px `--warning-ink` left border. **Alert** (refusals, failures): the error colours, `role="alert"`, a 4px `--error-ink` left border, and focus moves to it.
-- **Ad frame**: an `aside` labelled "Advertisement" in `--step--2` muted text above a `--sunken` box with `--radius-m`, reserving `min-height: 280px`. Never inside the tool or the player.
-- **Links**: `--primary`, underlined, 1px offset 3px; hover thickens the underline to 2px.
-- **Footer**: a rule on top, then a plain row of links (How it works, Voices, FAQ, Privacy, Terms, About) at `--step--1`.
+- **Header**: white, on the picture. The mark (a book with the sun in its fold) and the name in Literata; PDF, EPUB, Voices, Guides. Below 720px PDF and EPUB go, since they'd lie on the light around the sun and the footer has them. Below 346px the mark goes too.
+- **Buttons**: pills, 44px tall, 56px for the one that matters most. Primary is filled, secondary outlined, quiet has no border. A button inside a sentence looks like a link (`.btn-text`).
+- **Play button**: a filled circle, 56px, 48px in the list of voices and 72px in the player.
+- **File button**: "Choose a file". A file can also be dropped anywhere on the page, which then fades behind a dashed frame and "Drop it to open it".
+- **Voices** on the front page: the sample line set like a page of the book, a play button and the nine names. The one picked there is the one the converter starts with.
+- **Bar**: voice, speed, format, the estimate and "Make audiobook", floating at the foot of the window while a book is open. What has the focus never ends up behind it, and the page stays put while the focus moves through it. Below 1100px the button goes under the settings. Below 860px only the button and the estimate stay in reach, and the settings scroll with the page. In a window 520px tall or lower nothing floats.
+- **Chapters**: rows 48px tall with a drawn checkbox, the name (600 when ticked) and its length.
+- **Switch**: "Show what was left out".
+- **Progress**: a 14px track with one cell for each part: done in `--primary`, the one being made at 45%, the rest `--tint`. A real `<progress>` carries the value for screen readers.
+- **Notice**: a tinted panel with an icon and one or two sentences, in grey, amber or red. A red one has `role="alert"`.
+- **Contents**: on pages to read, the page's own headings stay beside the text as it scrolls.
+- **Ad frame**: an `aside` labelled "Advertisement", 280px tall at least, in `--sunken`.
+- **Footer**: navy, with every page of the site in three groups.
 
-## Icons and images
+## Icons
 
-One icon set, drawn inline as SVG: 24px grid, 1.75px stroke, round caps and joins, `currentColor`. File, play, pause, check, info, alert, download. No emoji. No stock photos or illustrations. The book's own cover is the only picture in the tool; a book without one gets a plain `--primary` block with its title in the serif.
+Drawn inline as SVG on a 24px grid, in `currentColor`: play, pause, stop, info, warning, alert. No emoji and no stock photos.

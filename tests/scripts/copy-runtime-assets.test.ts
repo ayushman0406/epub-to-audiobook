@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
@@ -20,6 +20,11 @@ it('copies the files the workers fetch from our own site', () => {
   expect(names.filter((name) => name.startsWith('pdfjs/')).sort()).toEqual([
     'pdfjs/LICENSE_JBIG2', 'pdfjs/LICENSE_OPENJPEG', 'pdfjs/LICENSE_PDFJS_JBIG2', 'pdfjs/LICENSE_PDFJS_OPENJPEG', 'pdfjs/jbig2.wasm', 'pdfjs/openjpeg.wasm',
   ]);
+  // The Open Font License has to travel with the fonts.
+  for (const name of ['fonts/OFL-Literata.txt', 'fonts/OFL-Atkinson-Hyperlegible-Next.txt']) {
+    expect(names).toContain(name);
+    expect(readFileSync(join(out, name), 'utf8')).toMatch(/^Copyright [\s\S]*SIL OPEN FONT LICENSE Version 1\.1/);
+  }
   // Cloudflare Pages serves nothing over 25 MiB.
   for (const { name, size } of files) expect(size, name).toBeLessThan(25 * 1024 * 1024);
 });

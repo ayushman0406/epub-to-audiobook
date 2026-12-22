@@ -1,5 +1,6 @@
 import { getViteConfig } from 'astro/config';
 import { defineConfig } from 'vitest/config';
+import { FONTS } from './fonts.config.mjs';
 
 export default defineConfig({
   test: {
@@ -10,7 +11,7 @@ export default defineConfig({
       // conditions would change which builds of packages the other tests get.
       getViteConfig(
         { test: { name: 'site', environment: 'node', include: ['tests/site/**/*.test.ts'], testTimeout: 30_000 } },
-        { configFile: false, site: 'https://example.com' },
+        { configFile: false, site: 'https://example.com', fonts: FONTS },
       ),
     ],
   },

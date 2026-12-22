@@ -38,6 +38,8 @@ The site ships the following code, model and files. Each keeps its own licence, 
 | `kokoro/voices/` | Apache-2.0 | The nine voice files, from kokoro-js. They belong to the model below. |
 | `voices/*.mp3` | — | One sample line in each voice, made for this site with the model below by `scripts/make-voice-samples.mjs`. |
 | `sample/five-fables.pdf` | Public domain (the text) | Five of Aesop's fables in George Fyler Townsend's 1867 translation, set as a PDF by `scripts/make-sample-book.mjs`. |
+| `_astro/fonts/*.woff2` | OFL-1.1 | Literata (the Literata Project Authors) and Atkinson Hyperlegible Next (the Atkinson Hyperlegible Next Project Authors), from `@fontsource-variable/literata` and `@fontsource-variable/atkinson-hyperlegible-next` 5.3.1. Their licences ship as `fonts/OFL-Literata.txt` and `fonts/OFL-Atkinson-Hyperlegible-Next.txt`. |
+| `_astro/*.webp` | — | The pictures at the top of the pages, drawn for this site by `scripts/make-pictures.mjs`. The print in them is from Townsend's Aesop, as above. |
 
 ## The model
 

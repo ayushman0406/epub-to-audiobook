@@ -15,7 +15,7 @@ const guides = Object.values(import.meta.glob<Guide>('./*.md', { eager: true }))
   title="Guides"
   description="Step-by-step guides for audiobooks made from EPUBs and PDFs: listening on an iPhone or Android phone, and getting clean audio from PDFs."
 >
-  <p>Help with the steps around the converter: getting your audiobook onto a phone, and making a PDF read well.</p>
+  <p slot="left">Help with the steps around the converter: getting your audiobook onto a phone, and making a PDF read well.</p>
 
   <ul class="guides">
     {
@@ -30,8 +30,11 @@ const guides = Object.values(import.meta.glob<Guide>('./*.md', { eager: true }))
 </Content>
 
 <style>
-  :global(.article) .guides { margin: var(--space-6) 0 0; padding: 0; list-style: none; }
-  .guides li { margin: 0; padding-block: var(--space-4); border-top: 1px solid var(--rule); }
-  .guides h2 { margin: 0 0 var(--space-1); font-size: var(--step-2); }
-  .guides p { margin: 0; }
+  .guides { margin: 0; padding: 0; list-style: none; }
+  .guides li { margin: 0; padding-block: var(--space-5); border-top: 1px solid var(--rule); }
+  .guides li:first-child { padding-top: 0; border-top: 0; }
+  .guides h2 { margin: 0 0 var(--space-2); font-size: 1.625rem; line-height: 1.25; text-wrap: pretty; }
+  .guides a { text-decoration: none; }
+  .guides a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .guides p { margin: 0; color: var(--ink-muted); }
 </style>

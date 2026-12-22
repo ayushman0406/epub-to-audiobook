@@ -1,85 +1,147 @@
 /* Tokens and shared pieces from DESIGN.md. Component-only styles live with their components. */
 :root {
   color-scheme: light dark;
-  --paper: #FBFBF9; --surface: #FFFFFF; --sunken: #F0F2EF; --tint: #E5EFE9;
-  --ink: #1C2127; --ink-muted: #4D5560; --rule: #CDD2CC; --control: #78808A;
-  --primary: #1F5C46; --primary-hover: #174836; --on-primary: #FFFFFF; --mark: #2E5BB0;
-  --warning-bg: #FFF4D8; --warning-ink: #6E4A00; --error-bg: #FCEAE8; --error-ink: #9E2A21;
-  --shadow-page: 0 1px 2px rgb(28 33 39 / 0.06), 0 8px 24px rgb(28 33 39 / 0.07);
+  --paper: #FBFAF7; --surface: #FFFFFF; --sunken: #F1F0EC; --tint: #E8EDFB;
+  --ink: #14192B; --ink-muted: #4B5166; --rule: #E1E0DB; --control: #7C8499;
+  --primary: #2149BE; --primary-hover: #1A3A9A; --on-primary: #FFFFFF;
+  --highlight: #FCE38A; --on-highlight: #14192B;
+  --sky: #1B3C9C; --desk: #14245F; --on-desk: #FFFFFF; --on-desk-muted: #C9D4F4;
+  --warning-bg: #FFF1CC; --warning-ink: #674600; --error-bg: #FDE9E4; --error-ink: #A32A16;
+  --fold: 20 28 66;
+  --shadow-lift: 0 1px 2px rgb(20 28 66 / 0.08), 0 12px 32px rgb(20 28 66 / 0.14);
 
-  --font-read: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
-  --font-ui: Seravek, 'Gill Sans Nova', Ubuntu, Calibri, 'DejaVu Sans', source-sans-pro, sans-serif;
+  /* Fonts from fonts.config.mjs. The Ext families only hold rarer letters, so they go first and let the rest through. */
+  --font-read: var(--font-literata-ext), var(--font-literata);
+  --font-ui: var(--font-atkinson-ext), var(--font-atkinson);
   --step--2: 0.8125rem; --step--1: 0.9375rem; --step-0: 1.0625rem; --step-1: 1.25rem;
-  --step-2: 1.5rem; --step-3: 1.875rem; --step-4: 2.375rem; --step-5: 3rem;
+  --step-2: 1.5rem; --step-3: 1.875rem; --step-4: 2.25rem; --step-5: 2.75rem;
 
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
   --space-6: 32px; --space-7: 48px; --space-8: 64px; --space-9: 96px;
-  --radius-s: 3px; --radius-m: 6px; --radius-l: 12px;
+  --radius-s: 4px; --radius-m: 10px; --radius-l: 20px; --radius-pill: 999px;
+
+  /* The two pages of the open book: the columns under the picture keep the margins of the print in it. */
+  --page-width: 69.5rem; --gutter: 7.5rem; --side: var(--space-6);
+  --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #13171B; --surface: #1A1F25; --sunken: #222830; --tint: #1E3229;
-    --ink: #E6E8EB; --ink-muted: #ACB4BE; --rule: #333A43; --control: #6F7882;
-    --primary: #78C59C; --primary-hover: #93D4B1; --on-primary: #0D241A; --mark: #93B4F0;
-    --warning-bg: #2A2312; --warning-ink: #F0C870; --error-bg: #2E1917; --error-ink: #F2A39A;
-    --shadow-page: none;
+    --paper: #0E1530; --surface: #18214A; --sunken: #141C40; --tint: #223070;
+    --ink: #ECEFFB; --ink-muted: #AEB8DB; --rule: #2A3566; --control: #7883B4;
+    --primary: #A9BEFF; --primary-hover: #C5D3FF; --on-primary: #0E1530;
+    --highlight: #5B4A10; --on-highlight: #FFF4CF;
+    --sky: #0A1130; --desk: #080D22; --on-desk: #ECEFFB; --on-desk-muted: #AEB8DB;
+    --warning-bg: #33290C; --warning-ink: #F5D27C; --error-bg: #3B1A1C; --error-ink: #FFB3A4;
+    --fold: 2 5 18;
+    --shadow-lift: 0 0 0 1px rgb(168 188 255 / 0.12), 0 16px 40px rgb(2 5 18 / 0.6);
   }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 400 var(--step-0)/1.55 var(--font-ui); }
-h1, h2, h3 { font-family: var(--font-read); font-weight: 700; }
+body { display: flex; flex-direction: column; min-height: 100vh; margin: 0; background: var(--paper); color: var(--ink); font: 400 var(--step-0)/1.6 var(--font-ui); }
+h1, h2, h3 { font-family: var(--font-read); font-weight: 600; letter-spacing: -0.012em; text-wrap: balance; }
+p, li { text-wrap: pretty; }
+.page-title { margin: 0; font-size: 2.125rem; line-height: 1.12; letter-spacing: -0.02em; }
+@media (min-width: 480px) { .page-title { font-size: 2.5rem; } }
+@media (min-width: 900px) { .page-title { font-size: var(--step-5); line-height: 1.1; } }
 a { color: var(--primary); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+button, input, select { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+::selection { background: var(--highlight); color: var(--on-highlight); }
 
-.wrap { max-width: 64rem; margin-inline: auto; padding-inline: var(--space-6); }
+.wrap { max-width: calc(var(--page-width) + 2 * var(--side)); margin-inline: auto; padding-inline: var(--side); }
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 .skip-link {
-  position: absolute; left: var(--space-4); top: -100px; z-index: 1;
-  padding: var(--space-2) var(--space-4); background: var(--surface); border-radius: var(--radius-m);
+  position: absolute; left: var(--space-4); top: -100px; z-index: 3;
+  padding: var(--space-3) var(--space-5); background: var(--surface); border-radius: var(--radius-pill);
   font-weight: 600;
 }
 .skip-link:focus { top: var(--space-2); }
 
+/* Two pages side by side, or one under the other where there's no room. */
+.spread { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) {
+  .spread { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
+  /* The shade in the fold. It starts behind the picture, whose sky covers it down to the edge of the pages. */
+  .fold::before {
+    content: ''; position: absolute; z-index: -1; pointer-events: none;
+    inset: -160px auto 0 50%; width: 9rem; max-height: 46rem; transform: translateX(-50%);
+    background: linear-gradient(90deg,
+      transparent, rgb(var(--fold) / 0.012) 14%, rgb(var(--fold) / 0.04) 30%, rgb(var(--fold) / 0.09) 43%, rgb(var(--fold) / 0.13) 50%,
+      rgb(var(--fold) / 0.09) 57%, rgb(var(--fold) / 0.04) 70%, rgb(var(--fold) / 0.012) 86%, transparent);
+    -webkit-mask-image: linear-gradient(#000 20%, transparent); mask-image: linear-gradient(#000 20%, transparent);
+  }
+}
+
 /* Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-  min-height: 44px; padding: 10px 20px; border-radius: var(--radius-m); border: 1.5px solid transparent;
+  min-height: 44px; padding: 10px 22px; border-radius: var(--radius-pill); border: 1.5px solid transparent;
   font: 600 var(--step-0)/1.2 var(--font-ui); text-decoration: none; cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
 }
+.btn:active:not(:disabled) { transform: scale(0.98); }
 .btn-primary { background: var(--primary); color: var(--on-primary); }
-.btn-primary:hover { background: var(--primary-hover); }
-.btn-secondary { background: var(--surface); color: var(--primary); border-color: var(--primary); }
-.btn-secondary:hover { background: var(--tint); }
-.btn-quiet { background: transparent; color: var(--primary); padding-inline: 10px; }
-.btn-quiet:hover { text-decoration: underline; text-underline-offset: 3px; }
-.btn-large { min-height: 52px; padding-inline: 28px; font-size: var(--step-1); }
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+.btn-secondary { background: transparent; color: var(--primary); border-color: var(--primary); }
+.btn-secondary:hover:not(:disabled) { background: var(--tint); }
+.btn-quiet { background: transparent; color: var(--primary); padding-inline: 14px; }
+.btn-quiet:hover:not(:disabled) { background: var(--tint); }
+.btn-large { min-height: 56px; padding-inline: 30px; font-size: 1.125rem; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* A button that reads as a link, in a line of text. */
+.btn-text {
+  padding: 0; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+.btn-text:hover { text-decoration-thickness: 2px; }
+
+/* The round button that starts and stops a voice. */
+.play {
+  display: grid; place-items: center; flex: none; width: 56px; height: 56px; padding: 0;
+  border: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); cursor: pointer;
+  transition: background-color 0.15s, transform 0.15s;
+}
+.icon-stop, .playing .icon-play { display: none; }
+.playing .icon-stop { display: block; }
+.play:hover:not(:disabled) { background: var(--primary-hover); }
+.play:active:not(:disabled) { transform: scale(0.95); }
+.play:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* The sentence being spoken, marked with a highlighter. */
+.spoken { background: var(--highlight); color: var(--on-highlight); border-radius: 0.2em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 /* Notices */
 .notice {
   display: flex; gap: var(--space-3); align-items: flex-start; margin-block: var(--space-5);
-  padding: 14px var(--space-4); background: var(--sunken); border-left: 4px solid var(--ink-muted); border-radius: var(--radius-m);
+  padding: 14px 18px; background: var(--sunken); color: var(--ink); border-radius: var(--radius-m);
 }
-.notice svg { flex: none; margin-top: 2px; }
+.notice svg { flex: none; margin-top: 3px; }
 .notice p { margin: 0; }
-.notice-warning { background: var(--warning-bg); color: var(--warning-ink); border-left-color: var(--warning-ink); }
-.notice-alert { background: var(--error-bg); color: var(--error-ink); border-left-color: var(--error-ink); }
+.notice-warning { background: var(--warning-bg); color: var(--warning-ink); }
+.notice-alert { background: var(--error-bg); color: var(--error-ink); }
+.notice-warning .btn, .notice-alert .btn { color: inherit; border-color: currentColor; }
+.notice-warning .btn:hover, .notice-alert .btn:hover { background: rgb(0 0 0 / 0.06); }
 
-/* Proof marks: a line the reader leaves out, struck through with a label in the margin colour. */
+/* Proof marks: a line the reader leaves out, struck through, with what it was beside it. */
 .struck { color: var(--ink-muted); }
-.struck s { text-decoration-line: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--mark); }
+.struck s { text-decoration-line: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--primary); }
 .mark-label {
-  display: inline-block; margin-left: var(--space-2); padding: 0 6px; vertical-align: 1px; white-space: nowrap;
-  font: 600 var(--step--2)/1.4 var(--font-ui); color: var(--mark); border: 1px solid currentColor; border-radius: var(--radius-s);
+  display: inline-block; margin-left: var(--space-2); padding: 1px 9px; vertical-align: 1px; white-space: nowrap;
+  font: 600 var(--step--2)/1.5 var(--font-ui); color: var(--primary); background: var(--tint); border-radius: var(--radius-pill);
 }
 
 @media (max-width: 479px) {
-  .wrap { padding-inline: var(--space-4); }
+  :root { --side: var(--space-4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn, .play { transition: none; }
+  .btn:active:not(:disabled), .play:active:not(:disabled) { transform: none; }
 }

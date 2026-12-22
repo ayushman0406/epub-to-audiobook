@@ -17,38 +17,69 @@ const fields: Fields = 'frontmatter' in Astro.props ? Astro.props.frontmatter : 
 // "/guides/audiobook-on-iphone.html" while building, "/guides/audiobook-on-iphone" when served.
 const path = Astro.url.pathname.replace(/(?:\/index)?\.html$/, '') || '/';
 const isGuide = path.startsWith('/guides/');
+
+const text = await Astro.slots.render('default');
+/** The headings that can be linked to, for the contents on the left page. */
+const contents = [...text.matchAll(/<h2[^>]*\sid="([^"]+)"[^>]*>(.*?)<\/h2>/gs)].map(([, id, heading]) => ({ id, heading }));
 ---
 
 <Base title={fields.title} description={fields.description} path={path}>
-  <div class="wrap article-wrap">
-    <article class="article">
-      {isGuide && <p class="crumbs"><a href="/guides">Guides</a></p>}
-      <h1>{fields.h1 ?? fields.title}</h1>
-      <slot />
+  <div class="wrap">
+    {/* The left page has the title and what goes with it, the right page the text. */}
+    <article class="spread fold">
+      <div class="left">
+        {isGuide && <p class="crumbs"><a href="/guides">Guides</a></p>}
+        <h1 class="page-title">{fields.h1 ?? fields.title}</h1>
+        {
+          Astro.slots.has('left') ? (
+            <div class="beside"><slot name="left" /></div>
+          ) : (
+            <nav aria-label="On this page">
+              <ul>{contents.map(({ id, heading }) => <li><a href={`#${id}`} set:html={heading} /></li>)}</ul>
+            </nav>
+          )
+        }
+      </div>
+      <div class="text"><Fragment set:html={text} /></div>
     </article>
     <AdSlot slot="inArticle" />
   </div>
 </Base>
 
 <style>
-  .article-wrap { padding-block: 36px var(--space-2); }
-  .article, .article-wrap > :global(.ad) { max-width: 38rem; }
-  h1 { margin: 0 0 var(--space-4); font: 700 2rem/1.15 var(--font-read); }
-  /* Markdown's elements come through the slot, so they need :global. */
-  .article :global(:is(p, li)) { font: 400 var(--step-0)/1.65 var(--font-read); }
-  .article > h1 + :global(p) { font-size: var(--step-1); line-height: 1.55; }
-  .article :global(h2) { margin: 36px 0 10px; font: 700 var(--step-3)/1.2 var(--font-read); }
-  .article :global(h3) { margin: 28px 0 var(--space-2); font: 700 var(--step-1)/1.3 var(--font-read); }
-  .article :global(:is(ol, ul)) { padding-left: 1.4em; }
-  .article :global(li) { margin-bottom: var(--space-2); }
-  .article :global(.notice p) { font-family: var(--font-ui); }
-  .article :global(table) { width: 100%; margin-block: var(--space-4) var(--space-5); border-collapse: collapse; font: 400 var(--step--1)/1.45 var(--font-ui); }
-  .article :global(:is(th, td)) { padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
-  .article :global(th) { font-weight: 600; }
-  .article .crumbs { margin: 0 0 10px; font: 400 var(--step--1)/1.4 var(--font-ui); }
+  article { row-gap: var(--space-5); padding-block: var(--space-6) var(--space-7); }
+  .crumbs { margin: 0 0 var(--space-1); font-size: var(--step--1); }
+  .beside { margin-top: var(--space-4); }
+  .beside > :global(p:not(.sample-line)) { margin: 0 0 var(--space-5); color: var(--ink-muted); }
+  nav { display: none; }
 
-  @media (max-width: 479px) {
-    h1 { font-size: var(--step-4); }
-    .article :global(h2) { font-size: var(--step-2); }
+  .text { min-width: 0; line-height: 1.65; }
+  /* What comes through the slot isn't this file's, so it needs :global. With :where, a page's own styles win over these. */
+  :global(:where(.text) p) { margin: 0 0 var(--space-4); }
+  :global(:where(.text) > p:first-child) { font: 400 1.375rem/1.5 var(--font-read); letter-spacing: -0.005em; }
+  :global(:where(.text) h2) { margin: 2.75rem 0 var(--space-3); scroll-margin-top: 38px; font-size: 1.625rem; line-height: 1.25; }
+  :global(:where(.text) h3) { margin: 1.75rem 0 var(--space-2); font-size: var(--step-1); line-height: 1.35; }
+  :global(:where(.text) > h2:first-child) { margin-top: 0; }
+  /* Where a link from the contents led to. */
+  :global(:where(.text) h2:target) { width: fit-content; border-radius: 1px; background: var(--highlight); color: var(--on-highlight); box-shadow: 0 0 0 6px var(--highlight); }
+  :global(:where(.text) :is(ol, ul)) { margin: 0 0 var(--space-4); padding-left: 1.4em; }
+  :global(:where(.text) li) { margin-bottom: var(--space-2); }
+  :global(:where(.text) li > :is(ol, ul)) { margin-block: var(--space-2) 0; }
+  :global(:where(.text) li::marker) { color: var(--ink-muted); }
+  :global(:where(.text) table) { width: 100%; margin-block: var(--space-4) var(--space-5); border-collapse: collapse; font-size: var(--step--1); line-height: 1.45; }
+  :global(:where(.text) :is(th, td)) { padding: 10px var(--space-3) 10px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+  :global(:where(.text) :is(th, td):last-child) { padding-right: 0; }
+
+  @media (min-width: 900px) {
+    article { padding-block: var(--space-7) var(--space-8); }
+    nav { display: block; margin-top: var(--space-5); }
+    nav ul { margin: 0; padding: 0; list-style: none; }
+    nav a { display: inline-block; padding-block: 5px; color: var(--ink-muted); text-decoration: none; }
+    nav a:hover { color: var(--primary); text-decoration: underline; }
+    .text { padding-top: 6px; }
+  }
+  /* The title and the contents stay beside the text as it's read. */
+  @media (min-width: 900px) and (min-height: 680px) {
+    .left { position: sticky; top: var(--space-6); align-self: start; }
   }
 </style>

@@ -10,7 +10,7 @@ import Content from '../layouts/Content.astro';
 >
   <p>This site turns EPUB and PDF books into audiobooks, free, in your own browser.</p>
 
-  <h2>Why it exists</h2>
+  <h2 id="why-it-exists">Why it exists</h2>
   <p>
     Plenty of books never get an audiobook: older titles, textbooks, papers, your own drafts. Computer voices are now good enough
     to listen to for hours. This site puts one in your browser, so you can turn any of those books into an audiobook without
@@ -22,20 +22,20 @@ import Content from '../layouts/Content.astro';
     and keeps the book with you.
   </p>
 
-  <h2>How it pays for itself</h2>
+  <h2 id="how-it-pays-for-itself">How it pays for itself</h2>
   <p>
     The site is a set of plain pages, so it costs little to run. Ads from Google pay for it. They sit on the pages around the
     converter, never inside it or the player.
   </p>
 
-  <h2>What it’s built with</h2>
+  <h2 id="what-its-built-with">What it’s built with</h2>
   <ul>
     <li>The voice is <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro</a>, an open speech model, run in the browser with kokoro-js and Transformers.js.</li>
     <li>PDFs are read with pdf.js, the PDF reader inside Firefox.</li>
     <li>The audio is put into M4B and MP3 files with Mediabunny.</li>
   </ul>
 
-  <h2>Open source</h2>
+  <h2 id="open-source">Open source</h2>
   <p>
     The site’s code is open source under the GNU General Public License, version 3 or later.
     {SOURCE_URL && <>You can read it, report a problem or suggest a change at <a href={SOURCE_URL}>{SOURCE_URL.replace(/^https?:\/\//, '')}</a>.</>}
