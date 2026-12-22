@@ -1,4 +1,4 @@
-// Draws the pictures at the top of the pages, by day and by night, and saves them as src/assets/pictures/<name>.webp.
+// Draws the pictures at the top of the pages, by day, at sunset and by night, and saves them as src/assets/pictures/<name>.webp.
 // Run it after a change to scripts/pictures/ or to the compositions below:
 //   node scripts/make-pictures.mjs            all of them
 //   node scripts/make-pictures.mjs phone      those whose name starts with "phone"
@@ -52,11 +52,19 @@ const strip = {
   flock: { word: '', path: [[1140, 92], [1100, 66], [1040, 74], [800, 92]], from: 0, turn: 0.1, px: 12, sway: 0, count: 5, spread: 26, apart: 30, size: 0.8 },
 };
 
+// At sunset the sun is larger and half sunk in the fold, and its light reaches further.
+const sunset = {
+  wide: { discLift: 36, discRadius: 50, reach: 1080 },
+  phone: { discLift: 28, discRadius: 38, reach: 660 },
+  strip: { discLift: 20, discRadius: 24, reach: 400 },
+};
+
 const only = process.argv[2] ?? '';
 const jobs = [];
 for (const [name, scene, scales] of [['wide', wide, [1, 2]], ['phone', phone, [1, 2.5]], ['strip', strip, [1, 2]]]) {
-  for (const theme of ['day', 'night']) {
-    for (const scale of scales) jobs.push({ file: `${name}-${theme}-${Math.round(scene.width * scale)}.webp`, options: { ...scene, theme, scale } });
+  for (const theme of ['day', 'sunset', 'night']) {
+    const options = { ...scene, ...(theme === 'sunset' && sunset[name]), theme };
+    for (const scale of scales) jobs.push({ file: `${name}-${theme}-${Math.round(scene.width * scale)}.webp`, options: { ...options, scale } });
   }
 }
 

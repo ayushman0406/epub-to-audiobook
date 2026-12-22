@@ -1,9 +1,10 @@
 // The listener: lying on their back, head to the right, one arm under the head, the other hand on a book. Ground is y = 0.
 window.drawListener = function drawListener(g, theme) {
-  const night = theme === 'night';
-  const C = night
-    ? { ink: '#070d22', trousers: '#1a2a5e', lit: '#8ea4de', top: '#b4412f', topLit: '#e88a6d', skin: '#7a4a35', skinLit: '#b57a58', hair: '#0a1128', curl: '#4a62ac', phones: '#f0d58a', phonesDark: '#b8923f', shoe: '#d9dff2', sock: '#e88a6d', cover: '#f0d58a', leaf: '#dfe5f5' }
-    : { ink: '#152452', trousers: '#1f3679', lit: '#8fb4ee', top: '#e2492f', topLit: '#ffb08a', skin: '#a9643f', skinLit: '#dd9a6c', hair: '#152042', curl: '#5f86d2', phones: '#ffc53a', phonesDark: '#d98f12', shoe: '#fbfaf7', sock: '#ffc53a', cover: '#ffc53a', leaf: '#fbfaf7' };
+  const C = {
+    night: { ink: '#070d22', trousers: '#1a2a5e', lit: '#8ea4de', top: '#b4412f', topLit: '#e88a6d', skin: '#7a4a35', skinLit: '#b57a58', hair: '#0a1128', curl: '#4a62ac', phones: '#f0d58a', phonesDark: '#b8923f', shoe: '#d9dff2', sock: '#e88a6d', cover: '#f0d58a', leaf: '#dfe5f5' },
+    sunset: { ink: '#240d36', trousers: '#40296f', lit: '#f59f86', top: '#e0432c', topLit: '#ffc389', skin: '#9a5336', skinLit: '#f3a16b', hair: '#1f0d33', curl: '#8d58a3', phones: '#ffcf57', phonesDark: '#d98f12', shoe: '#fff3e8', sock: '#ffcf57', cover: '#ffcf57', leaf: '#fff3e8' },
+    day: { ink: '#152452', trousers: '#1f3679', lit: '#8fb4ee', top: '#e2492f', topLit: '#ffb08a', skin: '#a9643f', skinLit: '#dd9a6c', hair: '#152042', curl: '#5f86d2', phones: '#ffc53a', phonesDark: '#d98f12', shoe: '#fbfaf7', sock: '#ffc53a', cover: '#ffc53a', leaf: '#fbfaf7' },
+  }[theme];
   const fill = (color, d) => { g.fillStyle = color; g.fill(new Path2D(d)); };
   const line = (color, width, d) => { g.strokeStyle = color; g.lineWidth = width; g.stroke(new Path2D(d)); };
   const both = (color, d, width = 2.2) => { fill(color, d); line(C.ink, width, d); };

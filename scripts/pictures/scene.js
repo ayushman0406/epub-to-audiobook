@@ -33,18 +33,29 @@
     };
   }
 
+  // edge: how thick and how strong the line along the pages is. stars: the share of the scene's stars that is out, how far down
+  // the sky they come, and how far from the sun the first ones stand. flock: what the letters turn into.
   const THEMES = {
     day: {
       inks: ['#1b3c9c', '#254cb8', '#3f73d4', '#7ba8e8', '#c3d9f3', '#fbeab9', '#ffd768', '#ffc845'],
       at: [0, 0.2, 0.37, 0.52, 0.64, 0.74, 0.85, 0.94],
       disc: '#ffab24', discEdge: '#fff4d0', cloud: '#fbfaf7', cloudShade: '#a9c8f0',
       ink: '#152452', page: '#fbfaf7', speck: '#eef3fb', mark: '#152452', flock: '#152452',
+      edge: [3.1, 1], birds: true,
+    },
+    sunset: {
+      inks: ['#3a1c5c', '#57297a', '#8c3581', '#c9486f', '#ee6b50', '#fb964a', '#ffc05c', '#ffdc92'],
+      at: [0, 0.19, 0.35, 0.49, 0.62, 0.74, 0.86, 0.95],
+      disc: '#ee4423', discEdge: '#ffe3ab', cloud: '#ffb497', cloudShade: '#b9527f',
+      ink: '#1c0828', page: '#32143c', speck: '#ffd3bd', mark: '#f3bfb0', flock: '#2a1040',
+      edge: [1.5, 0.9], birds: true, stars: { share: 0.22, down: 0.62, aside: 0.55 },
     },
     night: {
       inks: ['#0a1230', '#101b45', '#182a63', '#233b82', '#3451a3', '#5a77c4', '#b9c6e6', '#f0e6c4'],
       at: [0, 0.22, 0.4, 0.56, 0.7, 0.82, 0.92, 0.985],
       disc: '#f7ebc3', discEdge: '#fdf8e6', cloud: '#2b4288', cloudShade: '#182a63',
       ink: '#070d22', page: '#0e1530', speck: '#6d86c8', mark: '#a9b9e6', flock: '#f7ebc3',
+      edge: [1.5, 0.9], moonlight: '#f0e6c4', stars: { share: 1, down: 1, aside: 0 },
     },
   };
 
@@ -151,13 +162,13 @@
       g.closePath();
       g.fill();
     };
-    inkLine(-4, W + 4, 0, theme === 'day' ? 3.1 : 1.5, theme === 'day' ? 1 : 0.9);
-    if (theme === 'night') {
+    inkLine(-4, W + 4, 0, ...T.edge);
+    if (T.moonlight) {
       // Moonlight along the edges.
       for (const side of [-1, 1]) {
         for (let d = 6; d < pageWidth; d += 9 + rand() * 12) {
           const x = gx + side * d, len = 5 + rand() * 16;
-          g.strokeStyle = css(hex('#f0e6c4'), 0.75 * Math.pow(1 - d / pageWidth, 1.6));
+          g.strokeStyle = css(hex(T.moonlight), 0.75 * Math.pow(1 - d / pageWidth, 1.6));
           g.lineWidth = 1.3;
           g.beginPath(); g.moveTo(x, pageTop(x) - 0.6); g.lineTo(x + side * len, pageTop(x + side * len) - 0.6); g.stroke();
         }
@@ -221,7 +232,7 @@
         if (placed.some(([px, py]) => Math.hypot(px - x, (py - y) * 1.5) < flock.apart)) continue;
         placed.push([x, y]); i++;
         g.save(); g.translate(x, y); g.fillStyle = colour;
-        if (theme === 'night') star(g, lerp(3.2, 6, rand()) * flock.size);
+        if (!T.birds) star(g, lerp(3.2, 6, rand()) * flock.size);
         else {
           // A bird: two wing strokes, thick at the body.
           const size = lerp(7.5, 12.5, rand()) * flock.size, lift = lerp(0.3, 0.9, rand());
@@ -237,9 +248,11 @@
         g.restore();
       }
     }
-    if (theme === 'night') {
-      for (let i = 0; i < options.stars; i++) {
-        const x = rand() * W, y = Math.pow(rand(), 1.25) * (base - rise - 24);
+    if (T.stars) {
+      const { share, down, aside } = T.stars;
+      for (let i = 0; i < options.stars * share; i++) {
+        const x = rand() * W, y = Math.pow(rand(), 1.25) * (base - rise - 24) * down;
+        if (Math.abs(x - gx) < reach * aside) { i -= 0.5; continue; }
         if (Math.hypot(x - sun.x, y - sun.y) < discRadius * 2.6) { i -= 0.5; continue; }
         const near = clouds.some((c) => Math.abs(x - c.x) < c.size * 1.45 && y > c.y - c.size * 0.95 && y < c.y + c.size * 0.2);
         if (near) { i -= 0.5; continue; }

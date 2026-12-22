@@ -28,9 +28,11 @@ The type is Literata with Atkinson Hyperlegible. There is one strong blue, the b
 
 | Picture | Where | Files |
 |---|---|---|
-| Wide | Converter pages from 760px | day and night, 1920 and 3840px |
-| Phone | Converter pages below 760px | day and night, 960 and 2400px |
-| Strip, without the listener | Every other page, and the converter once a book is open | day and night, 1920 and 3840px |
+| Wide | Converter pages from 760px | 1920 and 3840px |
+| Phone | Converter pages below 760px | 960 and 2400px |
+| Strip, without the listener | Every other page, and the converter once a book is open | 1920 and 3840px |
+
+Each comes by day, at sunset and by night. The shapes are the same, and the light isn't. By day the sun stands in the fold and birds fly out of the book. At sunset it's larger, red and half sunk, its light reaches further, the clouds turn pink and the first few stars are out, high up and away from it. At night the moon stands there and the letters turn into stars.
 
 They are see-through below the edge of the pages, so the paper in the picture is the paper of the site. The print in them is the opening of two of Aesop's fables, and its margins are the margins of the columns below. A little of the sky's own blue lies behind the header, which keeps its white text at 4.5:1 or better (a test measures it at 26 widths, from 320 to 2560px).
 
