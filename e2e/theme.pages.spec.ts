@@ -300,6 +300,16 @@ test.describe('the choice in the footer', () => {
     await expect(menu(page).locator('option:checked')).toHaveText('Night');
   });
 
+  test('keeps its shape when the keyboard gets to it', async ({ page }) => {
+    await page.goto('/faq');
+    const corners = await menu(page).evaluate((element) => getComputedStyle(element).borderRadius);
+    await page.getByRole('contentinfo').getByRole('link').first().focus();
+    await page.keyboard.press('Tab');
+    await expect(menu(page)).toBeFocused();
+    await expect(menu(page)).toHaveCSS('outline-style', 'solid');
+    await expect(menu(page)).toHaveCSS('border-radius', corners);
+  });
+
   test('isn’t offered without JavaScript', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
     const page = await context.newPage();
