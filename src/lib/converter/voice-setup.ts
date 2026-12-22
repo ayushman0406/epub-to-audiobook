@@ -1,4 +1,5 @@
 import type { Throughput } from '../plan/estimate';
+import { RenderFailure } from '../render/worker-client';
 import type { VoiceId } from '../tts/voices';
 
 type Device = 'webgpu' | 'wasm';
@@ -34,9 +35,9 @@ interface Options {
 }
 
 /**
- * Downloads the voice and times it. The graphics chip goes first; the processor takes over when the chip's voice fails to
- * load, even when its download is what failed, since the processor's is a quarter of the size, and when the chip makes
- * silence or an error in the test. When the processor's voice fails to load too, it asks to try again.
+ * Downloads the voice and times it. The graphics chip goes first; the processor takes over when the chip can't start the
+ * voice, or makes silence or an error in the test. A download that fails asks to try again, on the same device: it says
+ * nothing about the chip, and the processor's voice is ten times slower.
  */
 export async function prepareVoice(client: VoiceClient, { device, text, voice, speed, onDevice, onProgress, onTesting }: Options) {
   let current = device;
@@ -49,7 +50,7 @@ export async function prepareVoice(client: VoiceClient, { device, text, voice, s
     try {
       return await client.load(current, onProgress);
     } catch (error) {
-      if (current === 'webgpu') {
+      if (current === 'webgpu' && error instanceof RenderFailure && error.gpuLost) {
         moveToWasm();
         return load();
       }

@@ -6,6 +6,8 @@ import { RenderFailure } from './worker-client';
 /** Makes and saves one part at a time. */
 export interface RenderBackend {
   readonly device: 'webgpu' | 'wasm';
+  /** Saves the job itself. The runner asks once this tab holds the job, so that a tab that finds it taken writes nothing. */
+  saveJob(): Promise<void>;
   render(part: PartSpec): Promise<PartMeta>;
   switchToWasm(): Promise<void>;
 }
@@ -31,6 +33,7 @@ export interface RunnerEvents {
 
 const LOCKED_ELSEWHERE = 'This book is being made in another tab.';
 const STORAGE_FULL = 'Your browser has run out of space for this book. Free some space, then press Continue.';
+const NOT_READY = 'Something went wrong getting this book ready. Try again.';
 const failedAt = (index: number) => `Something went wrong making part ${index + 1}. Try again.`;
 
 interface Stop { state: 'paused' | 'waiting-visible' | 'storage-full' | 'failed' | 'done'; message?: string }
@@ -48,6 +51,7 @@ export class JobRunner {
   #stopWatching = () => {};
   #totals = NOTHING_YET;
   #stopped = false;
+  #saved = false;
   #running = false;
   #acquiring = false;
   #gone?: Promise<void>;
@@ -112,7 +116,7 @@ export class JobRunner {
     this.#running = true;
     this.#set('running');
     this.#keepAwake();
-    const { state, message } = await this.#makeParts();
+    const { state, message } = (await this.#saveJob()) ?? (await this.#makeParts());
     this.#running = false;
     this.#letSleep();
     if (state === 'done' || this.#stopped) this.#letGo();
@@ -126,6 +130,20 @@ export class JobRunner {
     const lock = this.#jobLock;
     this.#jobLock = undefined;
     void Promise.resolve(lock?.release()).then(this.#markGone);
+  }
+
+  /** Saves the job before its first part. Gives what to stop with if it can't. */
+  async #saveJob(): Promise<Stop | undefined> {
+    if (this.#saved) return undefined;
+    try {
+      await this.backend.saveJob();
+      this.#saved = true;
+      return undefined;
+    } catch (error) {
+      if (this.#stopped) return { state: 'paused' };
+      if (error instanceof RenderFailure && error.quota) return { state: 'storage-full', message: STORAGE_FULL };
+      return { state: 'failed', message: NOT_READY };
+    }
   }
 
   async #makeParts(): Promise<Stop> {

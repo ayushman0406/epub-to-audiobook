@@ -6,7 +6,8 @@ interface Speech { text: string; voice: VoiceId; speed: number }
 
 /** What the page can ask of the render worker, and what it gets. */
 export interface RenderCalls {
-  load: { request: { device: 'webgpu' | 'wasm' }; result: { persistent: boolean } };
+  /** `persistent` is what the page's first worker found. A later worker keeps the parts the same way, or fails. */
+  load: { request: { device: 'webgpu' | 'wasm'; persistent?: boolean }; result: { persistent: boolean } };
   selftest: { request: Speech; result: { ok: boolean; wallSeconds: number; audioSeconds: number; chars: number } };
   preview: { request: Speech; result: Float32Array };
   'save-job': { request: { job: JobRecord; cover?: Uint8Array }; result: void };

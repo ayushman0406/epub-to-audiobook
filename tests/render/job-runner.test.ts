@@ -25,6 +25,11 @@ function jobOf(partCount: number): JobRecord {
 class FakeBackend implements RenderBackend {
   device: 'webgpu' | 'wasm' = 'webgpu';
   readonly rendered: number[] = [];
+  /** Saves and parts, in the order they were asked for. */
+  readonly log: string[] = [];
+  /** Thrown, one per try, when the job is saved. */
+  saveFails: Error[] = [];
+  onSave = () => {};
   switches = 0;
   #making = 0;
   mostAtOnce = 0;
@@ -33,8 +38,16 @@ class FakeBackend implements RenderBackend {
   /** How long a part takes. A real one takes seconds, so the page gets to run other tasks meanwhile. */
   takes = () => Promise.resolve();
 
+  async saveJob() {
+    this.log.push('save');
+    this.onSave();
+    const failure = this.saveFails.shift();
+    if (failure) throw failure;
+  }
+
   async render(part: PartSpec): Promise<PartMeta> {
     this.rendered.push(part.index);
+    this.log.push(`part ${part.index}`);
     this.mostAtOnce = Math.max(this.mostAtOnce, ++this.#making);
     try {
       this.onRender(part.index);
@@ -249,8 +262,42 @@ describe('JobRunner', () => {
     await runner.start();
     expect(runner.state).toBe('locked-elsewhere');
     expect(states).toEqual([['locked-elsewhere', 'This book is being made in another tab.']]);
-    expect(backend.rendered).toEqual([]);
+    expect(backend.log).toEqual([]);
     expect(env.wakeLocks).toEqual([]);
+  });
+
+  it('saves the job once it holds the book, before the first part, and only once', async () => {
+    const { runner, backend, env, until } = setup({ partCount: 2 });
+    const locksHeld: number[] = [];
+    backend.onSave = () => locksHeld.push(env.jobLocks.length);
+    backend.onRender = (index) => index === 0 && runner.pause();
+    await runner.start();
+    backend.onRender = () => {};
+    runner.resume();
+    await until('done');
+    expect(backend.log).toEqual(['save', 'part 0', 'part 1']);
+    expect(locksHeld).toEqual([1]);
+  });
+
+  it('stops when there is no room to save the job, and saves it when told to go on', async () => {
+    const { runner, backend, states, until } = setup({ partCount: 1 });
+    backend.saveFails = [fullDisk()];
+    await runner.start();
+    expect(states).toEqual([['running'], ['storage-full', FULL]]);
+    runner.resume();
+    await until('done');
+    expect(backend.log).toEqual(['save', 'save', 'part 0']);
+  });
+
+  it("fails with a message when the job can't be saved, and tries again when told to", async () => {
+    const { runner, backend, states, until } = setup({ partCount: 1 });
+    backend.saveFails = [new RenderFailure('It broke.', { gpuLost: true })];
+    await runner.start();
+    expect(states.at(-1)).toEqual(['failed', 'Something went wrong getting this book ready. Try again.']);
+    expect(backend.switches).toBe(0);
+    runner.resume();
+    await until('done');
+    expect(backend.log).toEqual(['save', 'save', 'part 0']);
   });
 
   it('holds the book from the start until it is done, pauses included', async () => {

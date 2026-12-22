@@ -53,7 +53,8 @@ The automated tests run Chromium on a Mac, with the 8-bit voice on WASM. Everyth
 - [ ] On a computer, switch to another tab while a book is being made. The work carries on in the background, and the screen doesn't go to sleep while the tab is in front.
 - [ ] Put a laptop to sleep halfway through a book. When it wakes, the work carries on, or stops with a message and a way to continue. No part is lost.
 - [ ] Lock a phone halfway through a book. The work pauses, and carries on from the last saved part when the page is in front again.
-- [ ] Turn off the connection while the voice downloads. A clear message appears, and Retry works once the connection is back.
+- [ ] Turn off the connection while the voice downloads. A clear message appears, and Retry works once the connection is back. On a computer with WebGPU, Retry downloads the 310 MB voice again, not the 88 MB one.
+- [ ] Run out of space halfway through a book: a long book on a nearly full disk. The page says it has run out of space. Reload: the book is still under Saved books, Continue says it's out of space until there is room, and then carries on from the last saved part.
 
 ## The site on Cloudflare
 

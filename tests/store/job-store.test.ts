@@ -200,4 +200,15 @@ describe('openJobStore', () => {
     expect(await open('main', async () => full)).not.toBeNull();
     expect(await Array.fromAsync(full.entries())).toEqual([]);
   });
+
+  it('opens a full file system that holds saved books, so that they can be carried on once there is room', async () => {
+    const full = fakeOpfs({ quota: 2000, whenFull: 'write less' });
+    const filling = new OpfsJobStore(full, 'worker');
+    await filling.saveJob(job('a'));
+    await expect(filling.savePart('a', new Uint8Array(5000), meta(0, 5000))).rejects.toMatchObject({ name: 'QuotaExceededError' });
+    const store = await open('worker', async () => full);
+    expect(store).not.toBeNull();
+    expect((await store!.listJobs()).map((summary) => summary.job.jobId)).toEqual(['a']);
+    await expect(store!.savePart('a', Uint8Array.of(1), meta(1, 1))).rejects.toMatchObject({ name: 'QuotaExceededError' });
+  });
 });

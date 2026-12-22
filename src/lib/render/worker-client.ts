@@ -28,6 +28,8 @@ export class RenderWorkerClient {
   #worker?: Worker;
   #loading?: Result<'load'>;
   #device: Device = 'wasm';
+  /** Whether the first worker found that the browser keeps files. Every later worker keeps the parts the same way. */
+  #persistent?: boolean;
   #lastId = 0;
   readonly #waiting = new Map<number, { resolve(result: any): void; reject(error: RenderFailure): void }>();
 
@@ -43,7 +45,10 @@ export class RenderWorkerClient {
       else this.#answer(data);
     });
     this.#worker.addEventListener('error', ({ message }) => this.#stop(new RenderFailure(message || "The worker didn't start.")));
-    return this.#loading = this.#post('load', { device });
+    return this.#loading = this.#post('load', { device, persistent: this.#persistent }).then((result) => {
+      this.#persistent ??= result.persistent;
+      return result;
+    });
   }
 
   selfTest(text: string, voice: VoiceId, speed: number) {

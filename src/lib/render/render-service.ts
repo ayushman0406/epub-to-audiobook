@@ -29,7 +29,12 @@ export function createRenderService({ loadVoice, openStore, createEncoder }: Par
   const handlers: Handlers = {
     async load(request) {
       device = request.device;
-      [voice, store] = await Promise.all([loadVoice(device, (loaded, total) => post({ type: 'progress', loaded, total })), openStore()]);
+      [voice, store] = await Promise.all([
+        loadVoice(device, (loaded, total) => post({ type: 'progress', loaded, total })),
+        request.persistent === false ? null : openStore(),
+      ]);
+      // The page keeps the parts where the first worker said. It can't take them from this one instead.
+      if (request.persistent && !store) throw new Error('The browser stopped keeping files.');
       return { persistent: store !== null };
     },
 

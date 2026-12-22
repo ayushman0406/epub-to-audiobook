@@ -59,22 +59,16 @@ describe('prepareVoice', () => {
     expect(events).toEqual(['device wasm', '5 of 10', 'testing']);
   });
 
-  it('moves to WASM, whose download is smaller, when the download for the graphics chip fails', async () => {
+  it("asks to try again when the graphics chip's download fails, which says nothing about the chip", async () => {
     const client = new FakeClient();
     client.loadFails.webgpu = [downloadFailed()];
-    expect(await prepareVoice(client, options('webgpu'))).toMatchObject({ device: 'wasm' });
-    expect(client.loads).toEqual(['webgpu', 'wasm']);
-  });
-
-  it('asks to try again when the download fails on the graphics chip and on WASM', async () => {
-    const client = new FakeClient();
-    client.loadFails.webgpu = [downloadFailed()];
-    client.loadFails.wasm = [downloadFailed()];
-    const failure = await prepareVoice(client, options('webgpu')).catch((error: unknown) => error);
+    const events: string[] = [];
+    const failure = await prepareVoice(client, options('webgpu', events)).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(VoiceSetupFailed);
     expect(failure).toMatchObject({ kind: 'download', message: VOICE_MESSAGES.download });
     expect(VOICE_MESSAGES.download).toBe("We couldn't download the voice. Check your connection and try again.");
-    expect(client.loads).toEqual(['webgpu', 'wasm']);
+    expect(client.loads).toEqual(['webgpu']);
+    expect(events).toEqual([]);
   });
 
   it('asks to try again when WASM fails to load', async () => {

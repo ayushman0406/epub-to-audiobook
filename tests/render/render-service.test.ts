@@ -20,8 +20,8 @@ afterEach(() => {
 });
 
 /** A client and the service talking as a page and its worker do, with a fake model. */
-function setUp({ voice = fakeVoice(), store = new MemoryJobStore() as JobStore | null, loadVoice = async (): Promise<Voice> => voice, createEncoder = async () => fakeAacEncoder() } = {}) {
-  const service = { loadVoice: vi.fn(loadVoice), openStore: async () => store, createEncoder: vi.fn(createEncoder) };
+function setUp({ voice = fakeVoice(), store = new MemoryJobStore() as JobStore | null, openStore = async () => store, loadVoice = async (): Promise<Voice> => voice, createEncoder = async () => fakeAacEncoder() } = {}) {
+  const service = { loadVoice: vi.fn(loadVoice), openStore, createEncoder: vi.fn(createEncoder) };
   const client = new RenderWorkerClient(() => new FakeWorker((post) => createRenderService(service, post)) as unknown as Worker);
   return { client, store, service, voice: voice as ReturnType<typeof fakeVoice> };
 }
@@ -88,6 +88,26 @@ describe('the render worker', () => {
     const { meta, data } = await client.render('job1', settings, part);
     expect(data).toHaveLength(meta.bytes);
     expect(data!.slice(0, 21)).toEqual(Uint8Array.from([...Array(20).fill(0), 1]));
+  });
+
+  it('keeps the parts where the first worker said, in every new worker', async () => {
+    // The browser's files fail the first worker and work for the next.
+    const store = new MemoryJobStore();
+    const stores = [null, store];
+    const { client } = setUp({ openStore: async () => stores.shift() ?? null });
+    expect(await client.load('webgpu', () => {})).toEqual({ persistent: false });
+    expect(await client.load('wasm', () => {})).toEqual({ persistent: false });
+    await client.saveJob(job);
+    const { meta, data } = await client.render('job1', settings, part);
+    expect(data).toHaveLength(meta.bytes);
+    expect(await store.listJobs()).toEqual([]);
+  });
+
+  it("fails when a new worker can't keep the parts the first one kept", async () => {
+    const stores = [new MemoryJobStore(), null];
+    const { client } = setUp({ openStore: async () => stores.shift() ?? null });
+    expect(await client.load('webgpu', () => {})).toEqual({ persistent: true });
+    expect(await failureOf(client.load('wasm', () => {}))).toMatchObject({ message: 'The browser stopped keeping files.' });
   });
 
   it('opens each encoder once, before a part is made', async () => {

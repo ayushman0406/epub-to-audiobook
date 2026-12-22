@@ -442,26 +442,29 @@ export class Converter {
       await this.#voiceReady;
       await this.#stopping;
       if (this.job !== job) return;
-      await this.#worker.saveJob(job, cover);
       const store = (this.#store ??= this.#forgetfulStore());
-      if (store instanceof MemoryJobStore) await store.saveJob(job, cover);
       const done = await store.partMetas(job.jobId);
       if (this.job !== job) return;
       this.#metas = done;
       this.done = new Set(done.keys());
-      this.#run(job, done, store);
+      this.#run(job, done, store, cover);
     } catch (error) {
       console.error(error);
       if (this.job === job) this.startError = MESSAGES.startFailed;
     }
   }
 
-  #run(job: JobRecord, done: Map<number, PartMeta>, store: JobStore) {
+  #run(job: JobRecord, done: Map<number, PartMeta>, store: JobStore, cover?: Uint8Array) {
     const worker = this.#worker;
     const converter = this;
     const backend: RenderBackend = {
       get device() {
         return converter.device;
+      },
+      async saveJob() {
+        await worker.saveJob(job, cover);
+        // Where the browser keeps no files, the page keeps the job.
+        if (store instanceof MemoryJobStore) await store.saveJob(job, cover);
       },
       async render(part) {
         const { meta, data } = await worker.render(job.jobId, job.settings, part);

@@ -129,21 +129,30 @@ export class OpfsJobStore implements JobStore {
   }
 }
 
-/** Opens the store, or gives null where the browser won't keep files: in private windows and in old versions. */
+/**
+ * Opens the store, or gives null where the browser won't keep files: in private windows and in old versions. A full one
+ * still opens when it holds saved books: hiding them would look like losing them, and they go on once there is room.
+ */
 export async function openJobStore(mode: 'worker' | 'main'): Promise<JobStore | null> {
+  let root: Folder;
   try {
-    const root = await navigator.storage.getDirectory();
-    if (mode === 'worker') {
-      // Some browsers open the folder and then refuse to write in it.
-      const name = `test-${crypto.randomUUID()}`;
-      try {
-        await write(root, name, Uint8Array.of(1));
-      } finally {
-        await root.removeEntry(name);
-      }
-    }
-    return new OpfsJobStore(root, mode);
+    root = await navigator.storage.getDirectory();
   } catch {
     return null;
+  }
+  const store = new OpfsJobStore(root, mode);
+  if (mode === 'main') return store;
+  try {
+    // Some browsers open the folder and then refuse to write in it.
+    const name = `test-${crypto.randomUUID()}`;
+    try {
+      await write(root, name, Uint8Array.of(1));
+    } finally {
+      await root.removeEntry(name);
+    }
+    return store;
+  } catch (error) {
+    const full = error instanceof DOMException && error.name === 'QuotaExceededError';
+    return full && (await store.listJobs().catch(() => [])).length > 0 ? store : null;
   }
 }
