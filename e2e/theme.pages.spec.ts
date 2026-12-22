@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { SKY, type Theme } from '../src/lib/site/theme';
+import { SKY, type Theme, THEME_KEY } from '../src/lib/site/theme';
 import { blockModel } from './no-model';
 import { pictures } from './themes';
 
@@ -58,6 +58,18 @@ test.describe('on a device set to dark', () => {
     await expectTheme(page, 'day');
   });
 });
+
+for (const time of ['18:00', '22:00']) {
+  test(`prints dark text on white at ${time}`, async ({ page }) => {
+    await page.clock.setFixedTime(at(time));
+    await page.goto('/faq');
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'day');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('body')).toHaveCSS('color', 'rgb(20, 25, 43)');
+    await expect(page.locator('body')).toHaveCSS('background-color', PAPER.day);
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+  });
+}
 
 test('has its theme before there is anything to show', async ({ page }) => {
   await page.clock.setFixedTime(at('18:00'));
@@ -201,5 +213,109 @@ test.describe('a page that is left open', () => {
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'night', { timeout: 3_000 });
     await expect(page.locator('body')).toHaveCSS('background-color', PAPER.night);
+  });
+});
+
+test.describe('the choice in the footer', () => {
+  const FOLLOW = 'Follow the time of day';
+  const menu = (page: Page) => page.getByRole('contentinfo').getByLabel('Theme');
+  const stored = (page: Page) => page.evaluate(() => ({ ...localStorage }));
+
+  test('holds on every page, until it follows the time of day again', async ({ page }) => {
+    await page.clock.setFixedTime(at('10:00'));
+    await page.goto('/');
+    await expect(menu(page).locator('option')).toHaveText([FOLLOW, 'Day', 'Sunset', 'Night']);
+    await expect(menu(page).locator('option:checked')).toHaveText(FOLLOW);
+    expect(await stored(page)).toEqual({});
+
+    await menu(page).selectOption('Night');
+    await expectTheme(page, 'night');
+    await page.goto('/faq');
+    await expectTheme(page, 'night', 'strip');
+    await expect(menu(page).locator('option:checked')).toHaveText('Night');
+
+    await menu(page).selectOption('Sunset');
+    await expectTheme(page, 'sunset', 'strip');
+    await menu(page).selectOption(FOLLOW);
+    await expectTheme(page, 'day', 'strip');
+    expect(await stored(page)).toEqual({});
+  });
+
+  test('stays when the hour changes', async ({ page }) => {
+    await page.clock.install({ time: at('16:59') });
+    await page.goto('/faq');
+    await menu(page).selectOption('Night');
+    await expectTheme(page, 'night', 'strip');
+    await page.clock.fastForward('01:00');
+    await page.clock.fastForward('01:00');
+    await expectTheme(page, 'night', 'strip');
+  });
+
+  test('ends up at the last one when several are picked in a row', async ({ page }) => {
+    await page.clock.setFixedTime(at('10:00'));
+    await page.goto('/faq');
+    for (const theme of ['Night', 'Sunset', 'Day', 'Night', 'Sunset']) await menu(page).selectOption(theme);
+    await expectTheme(page, 'sunset', 'strip');
+    await menu(page).selectOption('Night');
+    await menu(page).selectOption('Sunset');
+    await page.waitForTimeout(1_500);
+    await expectTheme(page, 'sunset', 'strip');
+  });
+
+  test('works on the page when the browser keeps nothing', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Access is denied', 'SecurityError'); } });
+    });
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+    await page.clock.install({ time: at('10:00') });
+    await page.goto('/faq');
+    await expectTheme(page, 'day', 'strip');
+    await menu(page).selectOption('Sunset');
+    await expectTheme(page, 'sunset', 'strip');
+    await page.clock.fastForward('01:00');
+    await expectTheme(page, 'sunset', 'strip');
+    await expect(menu(page).locator('option:checked')).toHaveText('Sunset');
+    expect(errors).toEqual([]);
+  });
+
+  test('counts a word it doesn’t know as nothing', async ({ page }) => {
+    await page.addInitScript((key) => localStorage.setItem(key, 'toString'), THEME_KEY);
+    await page.clock.setFixedTime(at('10:00'));
+    await page.goto('/faq');
+    await expectTheme(page, 'day', 'strip');
+    await expect(menu(page).locator('option:checked')).toHaveText(FOLLOW);
+  });
+
+  test('shows what was picked on another page in the meantime', async ({ page, context }) => {
+    await page.clock.setFixedTime(at('10:00'));
+    await page.goto('/faq');
+    const other = await context.newPage();
+    await other.goto('/voices');
+    await menu(other).selectOption('Night');
+    await expect(other.locator('html')).toHaveAttribute('data-theme', 'night');
+    // As when the browser brings a page back from memory.
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await expectTheme(page, 'night', 'strip');
+    await expect(menu(page).locator('option:checked')).toHaveText('Night');
+  });
+
+  test('isn’t offered without JavaScript', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    const page = await context.newPage();
+    await page.goto('/faq');
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+    await expect(menu(page)).toHaveCount(1);
+    await expect(menu(page)).toBeHidden();
+    await context.close();
+  });
+});
+
+test.describe('the choice in the footer on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('is tall enough for a finger', async ({ page }) => {
+    await page.goto('/faq');
+    expect((await page.getByLabel('Theme').boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 });

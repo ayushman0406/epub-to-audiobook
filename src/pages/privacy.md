@@ -14,8 +14,9 @@ When you choose a file, your browser reads it on your computer. It isn't uploade
 
 - The audiobooks you make, part by part, with the text of the chapters you ticked, the title, the author, the cover and your settings. They're kept in your browser's storage for this site, on your computer, so you can stop and carry on later.
 - The voice model, after its first download, so you don't download it again.
+- The theme, if you pick one at the foot of a page.
 
-Both stay until you delete them. Delete a book with its Delete button under Saved books on the converter, or remove everything by clearing this site's data in your browser's settings. A private window keeps nothing once you close it.
+All of it stays until you delete it. Delete a book with its Delete button under Saved books on the converter, or remove everything by clearing this site's data in your browser's settings. A private window keeps nothing once you close it.
 
 None of this is sent to us or to anyone else. The site sets no cookies of its own, has no accounts and runs no analytics.
 

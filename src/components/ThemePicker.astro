@@ -1,17 +1,33 @@
 ---
-// Keeps the theme right while a page is open. ThemeHead.astro has put the first one on <html>.
+import { THEMES } from '../lib/site/theme';
+
+const NAMES = { day: 'Day', sunset: 'Sunset', night: 'Night' };
 ---
+
+{/* ThemeHead.astro has put the first theme on <html>. This keeps it right while the page is open, and lets the visitor pick another. */}
+<div class="theme">
+  <label for="theme">Theme</label>
+  <select id="theme" class="select" autocomplete="off">
+    <option value="">Follow the time of day</option>
+    {THEMES.map((theme) => <option value={theme}>{NAMES[theme]}</option>)}
+  </select>
+</div>
 
 <script>
   import { isTheme, SKY, type Theme, THEME_KEY, themeAt } from '../lib/site/theme';
 
   const root = document.documentElement;
+  const menu = document.querySelector<HTMLSelectElement>('#theme')!;
   /** The theme this page has, or is about to have. */
   let next = root.dataset.theme as Theme;
+  /** What was picked on this page, when the browser won't keep it. */
+  let unkept: string | undefined;
 
-  function wanted(): Theme {
-    const picked = localStorage.getItem(THEME_KEY);
-    return isTheme(picked) ? picked : themeAt(new Date().getHours());
+  /** The theme picked here or on another page, or '' to follow the time of day. */
+  function picked(): Theme | '' {
+    let theme: string | null | undefined = unkept;
+    try { theme ??= localStorage.getItem(THEME_KEY); } catch { /* Then nothing is kept. */ }
+    return isTheme(theme) ? theme : '';
   }
 
   function show() {
@@ -20,7 +36,9 @@
   }
 
   async function follow() {
-    const theme = wanted();
+    const pick = picked();
+    if (menu.value !== pick) menu.value = pick;
+    const theme = pick || themeAt(new Date().getHours());
     if (theme === next) return;
     next = theme;
     // The picture first, so that the page changes in one go. A slow connection holds it up for a second at most.
@@ -33,8 +51,32 @@
     else document.startViewTransition(show).ready.catch(() => {});
   }
 
+  menu.addEventListener('change', () => {
+    try {
+      if (menu.value) localStorage.setItem(THEME_KEY, menu.value);
+      else localStorage.removeItem(THEME_KEY);
+      unkept = undefined;
+    } catch {
+      unkept = menu.value;
+    }
+    void follow();
+  });
+
+  void follow();
   // A look at the clock every minute, rather than one long timer, stays right when the computer sleeps or the clock is set.
   setInterval(follow, 60_000);
   document.addEventListener('visibilitychange', follow);
   addEventListener('pageshow', follow);
 </script>
+
+<style>
+  .theme { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-4); }
+  /* Without JavaScript it can't do anything. */
+  :global(:root:not([data-theme])) .theme { display: none; }
+  label { color: var(--on-desk); font-weight: 600; }
+  .select { min-height: 36px; padding-block: 5px; border-color: var(--on-desk-muted); background-color: var(--desk); color: var(--on-desk); font-size: inherit; }
+
+  @media (pointer: coarse) {
+    .select { min-height: 44px; }
+  }
+</style>

@@ -27,28 +27,31 @@
   --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
-:root[data-theme='sunset'] {
-  color-scheme: dark; --by-day: none; --by-sunset: block;
-  --paper: #32143C; --surface: #46214F; --sunken: #3D1A47; --tint: #612F60;
-  --ink: #FFF0E4; --ink-muted: #E2BBC4; --rule: #5A315C; --control: #B384AB;
-  --primary: #FFB26B; --primary-hover: #FFCA94; --on-primary: #32143C;
-  --highlight: #7A4212; --on-highlight: #FFEFC9;
-  --sky: #3A1C5C; --desk: #200C2A; --on-desk: #FFF0E4; --on-desk-muted: #E2BBC4;
-  --warning-bg: #523010; --warning-ink: #FFD489; --error-bg: #5A1A2C; --error-ink: #FFB9AE;
-  --fold: 20 4 26;
-  --shadow-lift: 0 0 0 1px rgb(255 190 150 / 0.12), 0 16px 40px rgb(20 4 26 / 0.6);
-}
+/* On screens only: paper always gets the day's dark text. */
+@media screen {
+  :root[data-theme='sunset'] {
+    color-scheme: dark; --by-day: none; --by-sunset: block;
+    --paper: #32143C; --surface: #46214F; --sunken: #3D1A47; --tint: #612F60;
+    --ink: #FFF0E4; --ink-muted: #E2BBC4; --rule: #5A315C; --control: #B384AB;
+    --primary: #FFB26B; --primary-hover: #FFCA94; --on-primary: #32143C;
+    --highlight: #7A4212; --on-highlight: #FFEFC9;
+    --sky: #3A1C5C; --desk: #200C2A; --on-desk: #FFF0E4; --on-desk-muted: #E2BBC4;
+    --warning-bg: #523010; --warning-ink: #FFD489; --error-bg: #5A1A2C; --error-ink: #FFB9AE;
+    --fold: 20 4 26;
+    --shadow-lift: 0 0 0 1px rgb(255 190 150 / 0.12), 0 16px 40px rgb(20 4 26 / 0.6);
+  }
 
-:root[data-theme='night'] {
-  color-scheme: dark; --by-day: none; --by-night: block;
-  --paper: #0E1530; --surface: #18214A; --sunken: #141C40; --tint: #223070;
-  --ink: #ECEFFB; --ink-muted: #AEB8DB; --rule: #2A3566; --control: #7883B4;
-  --primary: #A9BEFF; --primary-hover: #C5D3FF; --on-primary: #0E1530;
-  --highlight: #5B4A10; --on-highlight: #FFF4CF;
-  --sky: #0A1130; --desk: #080D22; --on-desk: #ECEFFB; --on-desk-muted: #AEB8DB;
-  --warning-bg: #33290C; --warning-ink: #F5D27C; --error-bg: #3B1A1C; --error-ink: #FFB3A4;
-  --fold: 2 5 18;
-  --shadow-lift: 0 0 0 1px rgb(168 188 255 / 0.12), 0 16px 40px rgb(2 5 18 / 0.6);
+  :root[data-theme='night'] {
+    color-scheme: dark; --by-day: none; --by-night: block;
+    --paper: #0E1530; --surface: #18214A; --sunken: #141C40; --tint: #223070;
+    --ink: #ECEFFB; --ink-muted: #AEB8DB; --rule: #2A3566; --control: #7883B4;
+    --primary: #A9BEFF; --primary-hover: #C5D3FF; --on-primary: #0E1530;
+    --highlight: #5B4A10; --on-highlight: #FFF4CF;
+    --sky: #0A1130; --desk: #080D22; --on-desk: #ECEFFB; --on-desk-muted: #AEB8DB;
+    --warning-bg: #33290C; --warning-ink: #F5D27C; --error-bg: #3B1A1C; --error-ink: #FFB3A4;
+    --fold: 2 5 18;
+    --shadow-lift: 0 0 0 1px rgb(168 188 255 / 0.12), 0 16px 40px rgb(2 5 18 / 0.6);
+  }
 }
 
 /* Without JavaScript nothing can tell the time, so the device's own setting decides. A test keeps these the same as night's. */
@@ -133,6 +136,14 @@ button, input, select { font-family: inherit; }
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
 }
 .btn-text:hover { text-decoration-thickness: 2px; }
+
+/* A menu to pick from, with an arrow in the colour of its text. */
+.select {
+  appearance: none; padding: 8px 38px 8px 14px; border: 1.5px solid var(--control); border-radius: var(--radius-pill);
+  font: 400 var(--step-0)/1.3 var(--font-ui); text-overflow: ellipsis; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 21px) 55%, calc(100% - 15px) 55%; background-size: 6px 6px; background-repeat: no-repeat;
+}
 
 /* The round button that starts and stops a voice. */
 .play {

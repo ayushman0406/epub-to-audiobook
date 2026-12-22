@@ -124,17 +124,9 @@
 
     /* Fields */
     .field label { display: block; margin-bottom: 4px; font-size: var(--step--1); color: var(--ink-muted); }
-    .input, .select {
-      width: 100%; min-height: 44px; color: var(--ink); background-color: var(--surface);
-      border: 1.5px solid var(--control); border-radius: var(--radius-m); font: 400 var(--step-0)/1.3 var(--font-ui);
-    }
-    .input { padding: 8px 12px; }
+    .input, .select { width: 100%; min-height: 44px; color: var(--ink); background-color: var(--surface); }
+    .input { padding: 8px 12px; border: 1.5px solid var(--control); border-radius: var(--radius-m); font: 400 var(--step-0)/1.3 var(--font-ui); }
     .input-title { font: 600 var(--step-2)/1.25 var(--font-read); letter-spacing: -0.01em; }
-    .select {
-      appearance: none; padding: 8px 38px 8px 14px; border-radius: var(--radius-pill); text-overflow: ellipsis; cursor: pointer;
-      background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
-      background-position: calc(100% - 21px) 55%, calc(100% - 15px) 55%; background-size: 6px 6px; background-repeat: no-repeat;
-    }
 
     /* The book just opened, on both pages */
     .view-top { display: flex; margin: 0 0 var(--space-4) -14px; }

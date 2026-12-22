@@ -52,6 +52,8 @@ The site follows the day. The clock of the visitor's own device picks the theme,
 
 A page that's left open looks at the clock every minute, and whenever its tab comes to the front (`ThemePicker.astro`). It fetches the new picture first and then fades over 0.6 s, so everything changes at once.
 
+Whoever wants one theme all day picks it in the footer. The browser keeps the pick (`theme` in `localStorage`) until "Follow the time of day" is picked again. On paper every page has the colours of the day.
+
 ## Colour
 
 Every text colour is at least 4.5:1 on every background it is used on, in all three themes (measured: the lowest pair is 5.7:1). Control borders are at least 3:1 (lowest: 3.6:1).
@@ -124,7 +126,7 @@ A 4-based scale: `--space-1` 4px, `--space-2` 8px, `--space-3` 12px, `--space-4`
 - **Notice**: a tinted panel with an icon and one or two sentences, in grey, amber or red. A red one has `role="alert"`.
 - **Contents**: on pages to read, the page's own headings stay beside the text as it scrolls.
 - **Ad frame**: an `aside` labelled "Advertisement", 280px tall at least, in `--sunken`.
-- **Footer**: navy, with every page of the site in three groups.
+- **Footer**: the desk under the book, with every page of the site in three groups. The theme is picked here, under the site's name: Follow the time of day, Day, Sunset or Night.
 
 ## Icons
 
