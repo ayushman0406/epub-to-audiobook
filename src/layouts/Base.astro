@@ -5,6 +5,7 @@ import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SitePicture from '../components/SitePicture.astro';
 import Seo from '../components/Seo.astro';
+import ThemeHead from '../components/ThemeHead.astro';
 import { ADSENSE } from '../config';
 import { adsenseClient } from '../lib/site/ads';
 
@@ -26,9 +27,7 @@ const client = adsenseClient(ADSENSE);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#1B3C9C" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0A1130" media="(prefers-color-scheme: dark)" />
+    <ThemeHead scene={scene} />
     <Seo title={title} description={description} path={path} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <Font cssVariable="--font-literata" preload />

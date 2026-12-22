@@ -23,7 +23,7 @@ The look is described in [DESIGN.md](DESIGN.md). The pictures at the top of the 
 |---|---|
 | `npm test` | Vitest, in a few seconds: reading EPUBs and PDFs, the speech rules, splitting a book into parts, the encoders, the M4B, MP3 and ZIP writers, and the pages. A fake voice stands in for the model. |
 | `npm run check` | Types in the `.astro` and `.svelte` files. |
-| `npm run test:pages` | Playwright and Chromium on the built site, with the model blocked: every page, the links, accessibility in light and dark, and the converter up to the point where it needs the voice. |
+| `npm run test:pages` | Playwright and Chromium on the built site, with the model blocked: every page, the links, accessibility in all three themes, and the converter up to the point where it needs the voice. |
 | `npm run test:convert` | Playwright makes the sample book with the real voice, under the site's own headers, and checks the M4B it downloads. It takes a few minutes. The first run downloads the 88 MB model into `.cache/pw-profile`, and later runs reuse it. |
 
 Before the first Playwright run, install its browser with `npx playwright install chromium`.

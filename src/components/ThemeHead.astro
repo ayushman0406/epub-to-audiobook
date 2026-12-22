@@ -1,0 +1,36 @@
+---
+import { type Candidates, PHONE, topPicture } from '../lib/site/pictures';
+import { SKY, THEME_KEY, THEMES, themeAt } from '../lib/site/theme';
+
+interface Props {
+  /** The picture on top of the page. */
+  scene: 'book' | 'strip';
+}
+
+const { scene } = Astro.props;
+const byHour = Array.from({ length: 24 }, (_, hour) => themeAt(hour));
+const preload = (media: string, { srcset, sizes }: Candidates) => ({ media, imageSrcset: srcset, imageSizes: sizes });
+const pictures = Object.fromEntries(THEMES.map((theme) => {
+  const { wide, phone } = topPicture(scene === 'book' ? 'scene' : 'strip', theme);
+  return [theme, phone ? [preload(`not all and ${PHONE}`, wide), preload(PHONE, phone)] : [preload('all', wide)]];
+}));
+---
+
+<meta name="color-scheme" content="light dark" />
+{/* Without JavaScript the device's own setting decides, here and in global.css. */}
+<meta name="theme-color" content={SKY.day} media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content={SKY.night} media="(prefers-color-scheme: dark)" />
+{/*
+  Before anything is painted: the theme picked at the foot of a page, or else the one for this time of day. Its picture is asked for
+  from here because the <img> is lazy, and would wait for the styles.
+*/}
+<script is:inline define:vars={{ key: THEME_KEY, sky: SKY, byHour, pictures }}>
+  let theme;
+  try { theme = localStorage.getItem(key); } catch {}
+  if (!Object.hasOwn(sky, theme)) theme = byHour[new Date().getHours()];
+  document.documentElement.dataset.theme = theme;
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = sky[theme];
+  for (const attributes of pictures[theme]) {
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', fetchPriority: 'high' }, attributes));
+  }
+</script>

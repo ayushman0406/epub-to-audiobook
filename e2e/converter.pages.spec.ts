@@ -1,8 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { THEMES } from '../src/lib/site/theme';
 import { FIXTURES } from './global-setup';
 import { blockModel } from './no-model';
+import { pickTheme } from './themes';
 
 const DOWNLOAD_FAILED = "We couldn't download the voice. Check your connection and try again.";
 const FABLES = ['The Fox and the Grapes', 'The Lion and the Mouse', 'The Hare and the Tortoise', 'The Shepherd’s Boy and the Wolf', 'The North Wind and the Sun'];
@@ -118,9 +120,9 @@ test('shows the cover of a PDF whose first page is a JPEG 2000 picture', async (
   expect(redShare).toBeGreaterThan(0.3);
 });
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`has no serious accessibility problems once a book is read, in ${colorScheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme });
+for (const theme of THEMES) {
+  test(`has no serious accessibility problems once a book is read, in the ${theme} theme`, async ({ page }) => {
+    await pickTheme(page, theme);
     await trySample(page);
     await page.getByRole('switch', { name: 'Show what was left out' }).check();
     await expect(page.getByRole('alert')).toContainText(DOWNLOAD_FAILED, { timeout: 30_000 });

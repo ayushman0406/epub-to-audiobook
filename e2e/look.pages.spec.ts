@@ -1,6 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
+import { THEMES } from '../src/lib/site/theme';
 import { VOICES } from '../src/lib/tts/voices';
 import { blockModel } from './no-model';
+import { pictures, pickTheme } from './themes';
 
 test.beforeEach(async ({ page }) => {
   await blockModel(page);
@@ -22,11 +24,6 @@ const dragged = (page: Page, name: string) => page.evaluateHandle((fileName) => 
   transfer.items.add(new File(['%PDF-1.7'], fileName, { type: 'application/pdf' }));
   return transfer;
 }, name);
-
-/** The files of the pictures on top that can be seen. */
-const pictures = (page: Page) => page.locator('.picture img').evaluateAll((images) => (images as HTMLImageElement[])
-  .filter((image) => image.complete && image.naturalWidth > 0 && getComputedStyle(image).opacity !== '0')
-  .map((image) => new URL(image.currentSrc).pathname.split('/').pop()!.split('.')[0]!));
 
 const heightOf = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())?.height ?? 0;
 
@@ -109,21 +106,21 @@ test('makes room once a book is open: a slim picture, no headline and no voices,
 });
 
 for (const [name, viewport] of Object.entries({ wide: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } })) {
-  for (const [colorScheme, time] of [['light', 'day'], ['dark', 'night']] as const) {
-    test(`shows the ${name} picture by ${time} in a ${colorScheme} theme`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`shows the ${name} picture of the ${theme} theme`, async ({ page }) => {
       await page.setViewportSize(viewport);
-      await page.emulateMedia({ colorScheme });
+      await pickTheme(page, theme);
       await page.goto('/');
-      await expect.poll(() => pictures(page)).toEqual([expect.stringContaining(`${name}-${time}-`)]);
+      await expect.poll(() => pictures(page)).toEqual([expect.stringContaining(`${name}-${theme}-`)]);
       await page.goto('/faq');
-      await expect.poll(() => pictures(page)).toEqual([expect.stringContaining(`strip-${time}-`)]);
+      await expect.poll(() => pictures(page)).toEqual([expect.stringContaining(`strip-${theme}-`)]);
     });
   }
 }
 
 /** The header's white text against the picture behind it: the link that's hardest to read, and its contrast. */
 async function headerContrast(page: Page) {
-  await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].filter(({ loading }) => loading === 'eager').map((image) => image.decode())]));
+  await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].filter((image) => image.checkVisibility({ opacityProperty: true })).map((image) => image.decode())]));
   const links = await page.locator('.site-header a').evaluateAll((all) => all.map((link) => {
     const range = document.createRange();
     range.selectNodeContents(link);
@@ -147,9 +144,9 @@ async function headerContrast(page: Page) {
 }
 
 for (const path of ['/', '/faq']) {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`keeps the header readable on the picture at every width: ${path}, ${colorScheme}`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
+  for (const theme of THEMES) {
+    test(`keeps the header readable on the picture at every width: ${path}, ${theme}`, async ({ page }) => {
+      await pickTheme(page, theme);
       const hard: string[] = [];
       for (const width of [320, 345, 346, 390, 430, 479, 480, 540, 599, 600, 634, 680, 719, 720, 759, 760, 820, 899, 900, 1024, 1099, 1100, 1280, 1440, 1920, 2560]) {
         await page.setViewportSize({ width, height: 300 });

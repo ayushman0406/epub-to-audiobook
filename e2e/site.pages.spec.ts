@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { ADSENSE } from '../src/config';
+import { THEMES } from '../src/lib/site/theme';
 import { blockModel } from './no-model';
+import { pickTheme } from './themes';
 
 /** The same default as astro.config.mjs. */
 const SITE = process.env.SITE_URL ?? 'https://epub-pdf-to-audiobook.pages.dev';
@@ -46,15 +48,15 @@ for (const { path, h1 } of CONVERTER_PAGES) {
       expect(og).toEqual({ 'og:title': title.slice(0, -SUFFIX.length), 'og:description': description, 'og:url': canonical, 'og:type': 'website', 'og:site_name': 'EPUB/PDF to Audiobook' });
     });
 
-    test('has no serious or critical accessibility problems, in light or dark', async ({ page }) => {
-      for (const colorScheme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme });
+    for (const theme of THEMES) {
+      test(`has no serious or critical accessibility problems in the ${theme} theme`, async ({ page }) => {
+        await pickTheme(page, theme);
         await page.goto(path);
         await converterReady(page);
         const { violations } = await new AxeBuilder({ page }).analyze();
-        expect(violations.filter(({ impact }) => impact === 'serious' || impact === 'critical').map(({ id, nodes }) => `${colorScheme}: ${id} ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
-      }
-    });
+        expect(violations.filter(({ impact }) => impact === 'serious' || impact === 'critical').map(({ id, nodes }) => `${id} ${nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+      });
+    }
 
     test('fits a phone without scrolling sideways', async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 800 });

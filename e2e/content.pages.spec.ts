@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { ADSENSE } from '../src/config';
+import { THEMES } from '../src/lib/site/theme';
 import { VOICES } from '../src/lib/tts/voices';
+import { pickTheme } from './themes';
 
 /** The same default as astro.config.mjs. */
 const SITE = process.env.SITE_URL ?? 'https://epub-pdf-to-audiobook.pages.dev';
@@ -47,14 +49,14 @@ for (const path of CONTENT_PAGES) {
       expect(canonical).toBe(new URL(path, SITE).href);
     });
 
-    test('has no serious or critical accessibility problems, in light or dark', async ({ page }) => {
-      for (const colorScheme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme });
+    for (const theme of THEMES) {
+      test(`has no serious or critical accessibility problems in the ${theme} theme`, async ({ page }) => {
+        await pickTheme(page, theme);
         await page.goto(path);
         const { violations } = await new AxeBuilder({ page }).analyze();
         expect(violations.filter(({ impact }) => impact === 'serious' || impact === 'critical').map(({ id, nodes }) => ({ id, nodes: nodes.map(({ html }) => html) }))).toEqual([]);
-      }
-    });
+      });
+    }
 
     test('shows its one ad after the article, only when AdSense is set up', async ({ page }) => {
       await page.goto(path);

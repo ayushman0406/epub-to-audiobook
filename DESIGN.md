@@ -2,7 +2,7 @@
 
 Direction: **the page you're on is the open book**. A picture like a book print runs along the top of every page: a big sky, with the sun going down in the fold of an open book. The lower edge of the picture is the edge of the book's two pages, and the site goes on below it as those pages, in two columns with the shade of the fold between them. On the converter pages someone lies on the book with headphones on, and the birds in the sky spell "listen".
 
-The type is Literata with Atkinson Hyperlegible. There is one strong blue, the buttons are round, and the spoken sentence is marked in yellow. The picture and the page are one thing, the voices can be heard on the front page before anything is opened, and night has its own pictures.
+The type is Literata with Atkinson Hyperlegible. There is one strong blue, the buttons are round, and the spoken sentence is marked in yellow. The picture and the page are one thing, the voices can be heard on the front page before anything is opened, and the sky follows the time of day.
 
 ## Principles
 
@@ -38,28 +38,40 @@ They are see-through below the edge of the pages, so the paper in the picture is
 
 The footer starts with the same curve, with two more leaves showing under it.
 
+## Themes
+
+The site follows the day. The clock of the visitor's own device picks the theme, so nothing asks where they are.
+
+| Theme | From | Look |
+|---|---|---|
+| Day | 6:00 | Near-white pages, navy text, one strong blue, the sun in the fold |
+| Sunset | 17:00 | Plum pages, cream text, amber buttons, a red sun half sunk in the fold |
+| Night | 20:00 | Navy pages, pale text, light blue buttons, the moon in the fold |
+
+`src/lib/site/theme.ts` has the hours. A script in the `<head>` (`ThemeHead.astro`) puts the theme on `<html>` as `data-theme` before anything is painted, and `global.css` has a block of colours for each. All three pictures are in the page, but only the one that shows is downloaded. Without JavaScript the device's light or dark setting decides between day and night.
+
 ## Colour
 
-Every text colour is at least 4.5:1 on every background it is used on, in both themes (measured: the lowest pair is 6.2:1). Control borders are at least 3:1 (lowest: 3.6:1). Dark mode follows `prefers-color-scheme`.
+Every text colour is at least 4.5:1 on every background it is used on, in all three themes (measured: the lowest pair is 5.7:1). Control borders are at least 3:1 (lowest: 3.6:1).
 
-| Token | Light | Dark | Role |
-|---|---|---|---|
-| `--paper` | `#FBFAF7` | `#0E1530` | The pages of the book: the background of everything |
-| `--surface` | `#FFFFFF` | `#18214A` | Inputs, and the bar with the settings |
-| `--sunken` | `#F1F0EC` | `#141C40` | Notices, ad frames, a row under the pointer |
-| `--tint` | `#E8EDFB` | `#223070` | What is picked, buttons under the pointer, parts still to be made |
-| `--ink` | `#14192B` | `#ECEFFB` | Text and headings |
-| `--ink-muted` | `#4B5166` | `#AEB8DB` | Secondary text, struck-through lines |
-| `--rule` | `#E1E0DB` | `#2A3566` | Dividers (decorative only) |
-| `--control` | `#7C8499` | `#7883B4` | Borders of inputs, selects and checkboxes |
-| `--primary` | `#2149BE` | `#A9BEFF` | Buttons, links, progress, ticks, the focus ring |
-| `--primary-hover` | `#1A3A9A` | `#C5D3FF` | The same under the pointer |
-| `--on-primary` | `#FFFFFF` | `#0E1530` | Text and icons on `--primary` |
-| `--highlight` / `--on-highlight` | `#FCE38A` / `#14192B` | `#5B4A10` / `#FFF4CF` | "Here": see above |
-| `--sky` | `#1B3C9C` | `#0A1130` | Under the picture until it arrives, and behind the header |
-| `--desk` / `--on-desk` / `--on-desk-muted` | `#14245F` / `#FFFFFF` / `#C9D4F4` | `#080D22` / `#ECEFFB` / `#AEB8DB` | The footer |
-| `--warning-bg` / `--warning-ink` | `#FFF1CC` / `#674600` | `#33290C` / `#F5D27C` | Warnings (long book, other language, low space) |
-| `--error-bg` / `--error-ink` | `#FDE9E4` / `#A32A16` | `#3B1A1C` / `#FFB3A4` | Refusals and failures |
+| Token | Day | Sunset | Night | Role |
+|---|---|---|---|---|
+| `--paper` | `#FBFAF7` | `#32143C` | `#0E1530` | The pages of the book: the background of everything |
+| `--surface` | `#FFFFFF` | `#46214F` | `#18214A` | Inputs, and the bar with the settings |
+| `--sunken` | `#F1F0EC` | `#3D1A47` | `#141C40` | Notices, ad frames, a row under the pointer |
+| `--tint` | `#E8EDFB` | `#612F60` | `#223070` | What is picked, buttons under the pointer, parts still to be made |
+| `--ink` | `#14192B` | `#FFF0E4` | `#ECEFFB` | Text and headings |
+| `--ink-muted` | `#4B5166` | `#E2BBC4` | `#AEB8DB` | Secondary text, struck-through lines |
+| `--rule` | `#E1E0DB` | `#5A315C` | `#2A3566` | Dividers (decorative only) |
+| `--control` | `#7C8499` | `#B384AB` | `#7883B4` | Borders of inputs, selects and checkboxes |
+| `--primary` | `#2149BE` | `#FFB26B` | `#A9BEFF` | Buttons, links, progress, ticks, the focus ring |
+| `--primary-hover` | `#1A3A9A` | `#FFCA94` | `#C5D3FF` | The same under the pointer |
+| `--on-primary` | `#FFFFFF` | `#32143C` | `#0E1530` | Text and icons on `--primary` |
+| `--highlight` / `--on-highlight` | `#FCE38A` / `#14192B` | `#7A4212` / `#FFEFC9` | `#5B4A10` / `#FFF4CF` | "Here": see above |
+| `--sky` | `#1B3C9C` | `#3A1C5C` | `#0A1130` | Under the picture until it arrives, and behind the header |
+| `--desk` / `--on-desk` / `--on-desk-muted` | `#14245F` / `#FFFFFF` / `#C9D4F4` | `#200C2A` / `#FFF0E4` / `#E2BBC4` | `#080D22` / `#ECEFFB` / `#AEB8DB` | The footer |
+| `--warning-bg` / `--warning-ink` | `#FFF1CC` / `#674600` | `#523010` / `#FFD489` | `#33290C` / `#F5D27C` | Warnings (long book, other language, low space) |
+| `--error-bg` / `--error-ink` | `#FDE9E4` / `#A32A16` | `#5A1A2C` / `#FFB9AE` | `#3B1A1C` / `#FFB3A4` | Refusals and failures |
 
 ## Typography
 

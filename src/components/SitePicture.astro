@@ -1,16 +1,6 @@
 ---
-import phoneDay from '../assets/pictures/phone-day-960.webp';
-import phoneDayLarge from '../assets/pictures/phone-day-2400.webp';
-import phoneNight from '../assets/pictures/phone-night-960.webp';
-import phoneNightLarge from '../assets/pictures/phone-night-2400.webp';
-import stripDay from '../assets/pictures/strip-day-1920.webp';
-import stripDayLarge from '../assets/pictures/strip-day-3840.webp';
-import stripNight from '../assets/pictures/strip-night-1920.webp';
-import stripNightLarge from '../assets/pictures/strip-night-3840.webp';
-import wideDay from '../assets/pictures/wide-day-1920.webp';
-import wideDayLarge from '../assets/pictures/wide-day-3840.webp';
-import wideNight from '../assets/pictures/wide-night-1920.webp';
-import wideNightLarge from '../assets/pictures/wide-night-3840.webp';
+import { PHONE, topPicture } from '../lib/site/pictures';
+import { THEMES } from '../lib/site/theme';
 
 interface Props {
   /** "book" has someone lying on the page, listening, and makes way for the strip once a book is open. "strip" is for the pages that are read. */
@@ -18,39 +8,25 @@ interface Props {
 }
 
 const { scene } = Astro.props;
-const NIGHT = '(prefers-color-scheme: dark)';
-const PHONE = '(max-width: 759px)';
-const ACROSS = 'max(1920px, 100vw)';
-const srcset = (...files: ImageMetadata[]) => files.map(({ src, width }) => `${src} ${width}w`).join(', ');
-
-const book = {
-  name: 'scene',
-  files: [wideDay, wideDayLarge],
-  sources: [
-    { media: `${PHONE} and ${NIGHT}`, srcset: srcset(phoneNight, phoneNightLarge), sizes: '960px' },
-    { media: PHONE, srcset: srcset(phoneDay, phoneDayLarge), sizes: '960px' },
-    { media: NIGHT, srcset: srcset(wideNight, wideNightLarge), sizes: ACROSS },
-  ],
-};
-const strip = {
-  name: 'strip',
-  files: [stripDay, stripDayLarge],
-  sources: [{ media: NIGHT, srcset: srcset(stripNight, stripNightLarge), sizes: ACROSS }],
-};
+const names = scene === 'book' ? (['scene', 'strip'] as const) : (['strip'] as const);
 ---
 
 {/* The pictures are see-through below the edge of the book's pages, so the page of the site is the page of the book. */}
 <div class:list={['picture', { book: scene === 'book' }]}>
+  {/* One for each theme, and only the one that shows is downloaded: they're lazy, and the others aren't displayed. */}
   {
-    (scene === 'book' ? [book, strip] : [strip]).map(({ name, files, sources }, i) => (
-      <picture>
-        {sources.map((source) => <source {...source} />)}
-        <img
-          class={name} src={files[0]!.src} srcset={srcset(...files)} sizes={ACROSS} width={files[0]!.width} height={files[0]!.height} alt=""
-          loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'low'}
-        />
-      </picture>
-    ))
+    names.map((name, i) =>
+      THEMES.map((theme) => {
+        const { wide, phone } = topPicture(name, theme);
+        const { src, width, height } = wide.files[0]!;
+        return (
+          <picture class={theme}>
+            {phone && <source media={PHONE} srcset={phone.srcset} sizes={phone.sizes} />}
+            <img class={name} src={src} srcset={wide.srcset} sizes={wide.sizes} width={width} height={height} alt="" loading="lazy" fetchpriority={i === 0 ? 'high' : 'low'} />
+          </picture>
+        );
+      }),
+    )
   }
 </div>
 
@@ -63,12 +39,15 @@ const strip = {
     /* Under the header's white text until the picture is there. */
     background: linear-gradient(var(--sky) 55%, transparent 55%);
   }
-  /* A little more of the sky's own blue behind the header, where the light around the sun comes up that far. */
+  /* A little more of the sky's own colour behind the header, where the light around the sun comes up that far. */
   .picture::after {
     content: ''; position: absolute; inset: 0 0 auto; height: 76px;
     background: linear-gradient(color-mix(in srgb, var(--sky) 60%, transparent), transparent);
   }
   .book { height: var(--book); transition: height 0.55s var(--ease-out); }
+  .day { display: var(--by-day); }
+  .sunset { display: var(--by-sunset); }
+  .night { display: var(--by-night); }
   img {
     position: absolute; left: 50%; bottom: 0; display: block; max-width: none; height: auto; transform: translateX(-50%);
     transition: transform 0.55s var(--ease-out), opacity 0.4s;
